@@ -9,11 +9,13 @@
 | 仓库 | 地址 | 说明 |
 |---|---|---|
 | 上游原始仓库（fork 来源） | `https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5` | MIT License，CSR5 跨平台 SpMV 学术基准（ICS'15），含 CPU AVX2 版本 |
-| 上游 fork（本人账号，public） | `https://github.com/SHItx1717/Benchmark_SpMV_using_CSR5` | 由上述上游 Fork 而来，作为 fork 来源留档；核心仓库另以 `upstream` remote 关联该原始上游 |
-| 核心仓库（代码 + commit 历史） | `https://github.com/SHItx1717/spmv-csr` | public，含串行/OpenMP/优化实现、基准脚本、原始 CSV；`origin` 指向本人仓库，`upstream` 指向原始上游 |
+| 核心仓库（代码 + commit 历史，**即上游 fork**） | `https://github.com/SHItx1717/spmv-csr` | public，GitHub 上 fork=True、parent 为上述上游；含串行/OpenMP/优化实现、基准脚本、原始 CSV，完整历史在 `master`；`origin` 指向本仓库，`upstream` 指向原始上游 |
 | 资料仓库（文档/资料/日志） | `https://github.com/SHItx1717/spmv-csr-docs` | public，本仓库 |
-| 向上游 PR | 无 | 可选加分项；当前为自研实现，尚未向上游提交 PR |
+| 改造前独立备份（非核心） | `https://github.com/SHItx1717/spmv-csr-self` | 原独立核心仓库改名保留的备份，评分以 `spmv-csr` 为准 |
+| 向上游 PR | 无 | 可选加分项；当前为自研实现，尚未向上游提交 PR（上游近年维护不活跃） |
 
+> 说明：核心仓库 `spmv-csr` 已在 GitHub 上直接 fork 自上游（fork 关系为仓库级元数据，与分支内容无关），
+> 因此不再单列个人 fork 仓库；原 `SHItx1717/Benchmark_SpMV_using_CSR5` 已重命名为 `spmv-csr`（旧 URL 自动重定向）。
 > 若后续在学习通/课程群发现老师指定的上游仓库，以指定上游为准，本地代码可平滑迁移。
 
 ## 目录结构
