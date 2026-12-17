@@ -19,7 +19,7 @@
 | 资料仓库（文档 / 资料 / 日志） | https://github.com/SHItx1717/spmv-csr-docs |
 | 向上游 PR | 无（自研 CSR/OpenMP 实现，未向上游提交 PR） |
 
-> 说明：GitHub 远程仓库在提交前创建并 push；若地址有变化以实际仓库为准。
+> 说明：三个仓库均已在 GitHub 创建并推送（public）；上游个人 fork 为 <https://github.com/SHItx1717/Benchmark_SpMV_using_CSR5>，核心仓库另以 `upstream` remote 关联原始上游。
 
 ---
 
