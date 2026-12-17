@@ -15,11 +15,11 @@
 | 项目 | 地址 |
 |---|---|
 | 上游原始仓库（fork 来源） | https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5 |
-| 核心仓库（代码 + commit 历史） | https://github.com/SHItx1717/spmv-csr |
+| 核心仓库（代码 + commit 历史，即上游 fork） | https://github.com/SHItx1717/spmv-csr （GitHub 上 fork 自上述上游，完整历史见 `master` 分支） |
 | 资料仓库（文档 / 资料 / 日志） | https://github.com/SHItx1717/spmv-csr-docs |
 | 向上游 PR | 无（自研 CSR/OpenMP 实现，未向上游提交 PR） |
 
-> 说明：三个仓库均已在 GitHub 创建并推送（public）；上游个人 fork 为 <https://github.com/SHItx1717/Benchmark_SpMV_using_CSR5>，核心仓库另以 `upstream` remote 关联原始上游。
+> 说明：三个仓库均已在 GitHub 创建并推送（public）；核心仓库 `spmv-csr` 已直接 fork 自上游（fork 关系为仓库级元数据，与分支内容无关），本地另以 `upstream` remote 关联原始上游；原个人 fork 地址 `SHItx1717/Benchmark_SpMV_using_CSR5` 已重命名为 `spmv-csr`（旧 URL 自动重定向）。
 
 ---
 
