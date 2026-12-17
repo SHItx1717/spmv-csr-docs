@@ -17,7 +17,7 @@
 | 上游原始仓库（fork 来源） | https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5 |
 | 核心仓库（代码 + commit 历史，即上游 fork） | https://github.com/SHItx1717/spmv-csr （GitHub 上 fork 自上述上游，完整历史见 `master` 分支） |
 | 资料仓库（文档 / 资料 / 日志） | https://github.com/SHItx1717/spmv-csr-docs |
-| 向上游 PR | 无（自研 CSR/OpenMP 实现，未向上游提交 PR） |
+| 向上游 PR | 已向同主题开源项目 ddemidov/amgcl 提交 PR #327（https://github.com/ddemidov/amgcl/pull/327 ，修复其 OpenMP 构建开关 issue #235，截至提交时状态 open、待 review；核心仓库 fork 来源为 CSR5，见第六节） |
 
 > 说明：三个仓库均已在 GitHub 创建并推送（public）；核心仓库 `spmv-csr` 已直接 fork 自上游（fork 关系为仓库级元数据，与分支内容无关），本地另以 `upstream` remote 关联原始上游；原个人 fork 地址 `SHItx1717/Benchmark_SpMV_using_CSR5` 已重命名为 `spmv-csr`（旧 URL 自动重定向）。
 
@@ -148,4 +148,5 @@ g++ -std=c++17 -O3 -march=native -fopenmp -Wall -Wextra -I src src/*.cpp -o buil
 - **资料**：AI 协助检索下载 URL、组名与许可；维度/nnz/类型/年份与 CC-BY 4.0 许可均以 sparse.tamu.edu 官网为准。
 - **文档**：AI 辅助起草报告与资料仓库文档骨架；性能数字均来自 results/ 提交的原始 CSV，由脚本汇总。
 - **调试**：AI 协助定位 dynamic,1 调度开销、混合架构线程倒退、中文路径与 venv 问题；修复均经复跑验证。
-- **验证方式**：非串行实现与串行参考比对误差（≤7.2e-7）；统一 warmup10/repeat30 重复测量、原始 CSV 入库；图表由 make_figures.py 自动生成、与 summary.csv 一致；代码与 commit 历史保留在核心仓库供复核。
+- **开源贡献（PR）**：主线完成后，在 AI 辅助下对同主题活跃开源稀疏求解库 `ddemidov/amgcl`（C++/OpenMP，MIT）做了低风险构建改进：针对 issue #235「OpenMP 被找到即无条件启用、无法关闭」，在顶层 `CMakeLists.txt` 增加 `AMGCL_USE_OPENMP` 选项（默认 ON 保持兼容），仅在启用时 `find_package(OpenMP)` 并传递标志。改动仅 1 个文件（+14/−8 行），未改 C++ 源码；本机用 UCRT64 GCC 15.2.0 + CMake 4.2.3 + Ninja 做 ON/OFF 双配置验证（ON 时编译规则含 `-fopenmp`，OFF 时为 0 处且消费者程序仍编译链接成功），随后提交 PR #327（https://github.com/ddemidov/amgcl/pull/327 ）。该 PR 面向与本项目同域的第三方开源项目，**并非**核心仓库 fork 来源（CSR5）；是否计入课程「PR 被上游合并」加分以教师评阅口径为准，截至本报告提交时 PR 尚待维护者 review、未合并。
+- **验证方式**：非串行实现与串行参考比对误差（≤7.2e-7）；统一 warmup10/repeat30 重复测量、原始 CSV 入库；图表由 make_figures.py 自动生成、与 summary.csv 一致；代码与 commit 历史保留在核心仓库供复核；外部 PR 的改动、验证命令与链接保留在资料仓库实验日志中。
