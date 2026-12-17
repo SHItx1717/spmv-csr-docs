@@ -2,16 +2,17 @@
 
 本仓库是《计算机组成与体系结构》课程项目（**题目五 · SpMV/CSR 子题**，具体编号以学习通为准）的**资料仓库**，
 存放文档、资料收集、实验日志、数据来源与许可、报告正文与 PDF。
-代码与 commit 历史在核心仓库 `spmv-csr`（GitHub 上的 public fork）。
+代码与 commit 历史在核心仓库 `https://github.com/SHItx1717/spmv-csr`。
 
 ## 三仓库关系
 
 | 仓库 | 地址 | 说明 |
 |---|---|---|
 | 上游原始仓库（fork 来源） | `https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5` | MIT License，CSR5 跨平台 SpMV 学术基准（ICS'15），含 CPU AVX2 版本 |
-| 核心仓库（代码 + commit 历史） | `<GitHub 用户名>/spmv-csr`（待创建并补全） | public，含串行/OpenMP/优化实现、基准脚本、原始 CSV |
-| 资料仓库（文档/资料/日志） | `<GitHub 用户名>/spmv-csr-docs`（待创建并补全） | public，本仓库 |
-| 向上游 PR | 无（或补全 PR URL） | 可选加分项，争取被上游合并 |
+| 上游 fork（本人账号，public） | `https://github.com/SHItx1717/Benchmark_SpMV_using_CSR5` | 由上述上游 Fork 而来，作为 fork 来源留档；核心仓库另以 `upstream` remote 关联该原始上游 |
+| 核心仓库（代码 + commit 历史） | `https://github.com/SHItx1717/spmv-csr` | public，含串行/OpenMP/优化实现、基准脚本、原始 CSV；`origin` 指向本人仓库，`upstream` 指向原始上游 |
+| 资料仓库（文档/资料/日志） | `https://github.com/SHItx1717/spmv-csr-docs` | public，本仓库 |
+| 向上游 PR | 无 | 可选加分项；当前为自研实现，尚未向上游提交 PR |
 
 > 若后续在学习通/课程群发现老师指定的上游仓库，以指定上游为准，本地代码可平滑迁移。
 
