@@ -9,6 +9,8 @@
 \usepackage{xcolor}
 \usepackage{float}
 \usepackage{amsmath}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue}
 \graphicspath{{../../spmv-csr/results/figures/}}
 
 \ctexset{
@@ -44,7 +46,8 @@
 
 \noindent{\heiti\bfseries 仓库信息（三仓库一律 public，评分结束后方可转私有）}
 \begin{center}
-\begin{tabular}{|l|l|}
+\small
+\begin{tabular}{|p{4.6cm}|p{10.6cm}|}
 \hline
 \textbf{上游原始仓库（fork 来源）} & \texttt{https://github.com/weifengliu-ssslab/Benchmark\_SpMV\_using\_CSR5} \\ \hline
 \textbf{核心仓库（代码 + commit 历史）} & \texttt{https://github.com/SHItx1717/spmv-csr} \\ \hline
@@ -74,9 +77,12 @@
 基线为自研的朴素 CSR 串行实现 \texttt{spmv\_serial}：逐行遍历，行内用单个累加器 \texttt{sum} 顺序累加 \texttt{values[k]*x[col\_idx[k]]}，无展开、无并行。并行基线 \texttt{spmv\_omp} 使用 \texttt{\#pragma omp parallel for num\_threads(T) schedule(dynamic,1)} 按行并行。程序 \texttt{benchmark.cpp} 负责参数解析、矩阵读取、预热（warmup）、重复计时（repeat）、均值/最小/最大/标准差统计、GFLOPS 与理论最小流量带宽计算、与串行参考结果的最大相对误差校验，并以追加方式写入 CSV。
 
 构建使用 MSYS2 UCRT64 版 GCC 15.2.0：
+\begin{center}
+\small
 \begin{verbatim}
 g++ -std=c++17 -O3 -march=native -fopenmp -Wall -Wextra -I src src/*.cpp -o build/spmv_bench.exe
 \end{verbatim}
+\end{center}
 一键脚本：\texttt{scripts/build.ps1} 编译；\texttt{scripts/download\_matrices.ps1} 下载并解压矩阵；\texttt{scripts/run\_all\_bench.ps1} 跑基线、\texttt{scripts/run\_opt\_bench.ps1} 跑优化版；\texttt{scripts/make\_figures.py} 汇总 CSV 并绘图。
 
 \subsection{优化思路}
@@ -223,7 +229,7 @@ af\_shell1& OMP静态 t=16 & 5.2025 & 6.76 & 41.73 & \textbf{3.53$\times$} \\ \h
 
 \textbf{（3）并行加速比与矩阵规模、行宽均匀度相关。} 大矩阵（bcsstk30/32、cfd1、af\_shell1）在 16 线程下取得 3.06–3.98$\times$ 加速；bcsstk31 在 t=4 即达最佳（3.45$\times$，7.19 GFLOPS、44.4\,GB/s），继续加线程反而略降（t=16 为 2.88$\times$），说明该矩阵在 4 线程时已接近带宽饱和，更多线程只增加竞争与混合架构调度开销；最小的 bcsstk18 最佳仅 2.20$\times$ 且出现在 t=2，t=8/16 因线程 fork/join 与调度开销占比过大而变慢——这与“并行开销随问题规模减小而占主导”的课程结论一致。
 
-\textbf{（4）Roofline 与带宽墙对照。} 由 CSR 布局计算的理论算术强度仅约 $0.154$–$0.164\ \mathrm{FLOP/Byte}$，远低于 AVX2 双精度计算峰值，因此内核处于 Roofline 的\textbf{带宽受限区}。朴素串行实测最小流量带宽仅 8–13\,GB/s，优化后 omp\_static 高点达到 37.7–44.4\,GB/s，贴近本机实测约 42\,GB/s 的经验带宽屋顶（图~\ref{fig:roofline}）；af\_shell1 在 t=8 后耗时从 5.62ms 降到 5.20ms 已很平缓，表明 8 线程左右即可喂满内存带宽，16 线程（含 E 核/超线程）无额外收益。需要说明：本实验未使用硬件性能计数器（如 perf/PCM）测量真实 DRAM 流量与缓存未命中，带宽为“理论最小流量/时间”的保守估算；随机列索引 \texttt{x[col\_idx[k]]} 导致的缓存未命中会使真实访存流量高于该值，这也是串行带宽明显低于峰值的原因之一。
+\textbf{（4）Roofline 与带宽墙对照。} 由 CSR 布局计算的理论算术强度仅约 $0.154$–$0.164\ \mathrm{FLOP/Byte}$，远低于 AVX2 双精度计算峰值，因此内核处于 Roofline 的\textbf{带宽受限区}。朴素串行实测最小流量带宽仅 8–13\,GB/s，优化后 omp\_static 高点达到 37.7–44.4\,GB/s，贴近本机实测约 42\,GB/s 的经验带宽屋顶（图 5）；af\_shell1 在 t=8 后耗时从 5.62ms 降到 5.20ms 已很平缓，表明 8 线程左右即可喂满内存带宽，16 线程（含 E 核/超线程）无额外收益。需要说明：本实验未使用硬件性能计数器（如 perf/PCM）测量真实 DRAM 流量与缓存未命中，带宽为“理论最小流量/时间”的保守估算；随机列索引 \texttt{x[col\_idx[k]]} 导致的缓存未命中会使真实访存流量高于该值，这也是串行带宽明显低于峰值的原因之一。
 
 \textbf{（5）与 CPI/缓存模型对照。} 串行版本每行内对 \texttt{col\_idx} 顺序读取、对 \texttt{x} 随机 gather，\texttt{x} 的访问局部性取决于矩阵非零模式（FEM 矩阵带宽较窄，局部性较好）；当矩阵工作集超过末级缓存时，随机访存延迟主导 CPI，单纯增加指令级并行难以掩盖。OpenMP 多线程通过并发内存请求提高内存级并行（MLP）、隐藏访存延迟，这是大矩阵并行加速的主要来源；而小矩阵工作集可驻留缓存，并行收益被线程开销抵消。
 
