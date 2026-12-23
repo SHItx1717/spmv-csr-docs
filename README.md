@@ -13,7 +13,7 @@
 | 资料仓库（文档/资料/日志） | `https://github.com/SHItx1717/spmv-csr-docs` | public，本仓库 |
 | 改造前独立备份（非核心） | `https://github.com/SHItx1717/spmv-csr-self` | 原独立核心仓库改名保留的备份，评分以 `spmv-csr` 为准 |
 | 向上游 PR（fork 来源 CSR5） | 无 | 核心仓库 fork 来源为 CSR5；该上游外部 PR 长期未合并、维护不活跃，未向其提 PR |
-| 同域第三方 PR（**非** fork 来源） | [ddemidov/amgcl#327](https://github.com/ddemidov/amgcl/pull/327) | 修复其 OpenMP 构建开关 issue #235；2026-12-17 提交，状态 open 待 review。是否计入课程“PR 被上游合并”加分以教师评阅口径为准 |
+| 同域第三方 PR（**非** fork 来源） | [ddemidov/amgcl#327](https://github.com/ddemidov/amgcl/pull/327) | 修复其 OpenMP 构建开关 issue #235；2026-12-17 提交，同日（UTC 18:34）被维护者 ddemidov 合并（merge commit `f741c2c`，1 file +14/−8）。是否计入课程“PR 被上游合并”加分以教师评阅口径为准 |
 
 > 说明：核心仓库 `spmv-csr` 已在 GitHub 上直接 fork 自上游（fork 关系为仓库级元数据，与分支内容无关），
 > 因此不再单列个人 fork 仓库；原 `SHItx1717/Benchmark_SpMV_using_CSR5` 已重命名为 `spmv-csr`（旧 URL 自动重定向）。
@@ -33,7 +33,7 @@ spmv-csr-docs/
 ├── report/
 │   ├── project-report.tex     # LaTeX 版（ctexart，Tectonic/xelatex 编译）
 │   ├── project-report.md      # Markdown 版（与 tex 双轨同步）
-│   └── project-report.pdf     # 编译产物（13 页，6 张图）
+│   └── project-report.pdf     # 编译产物（14 页，6 张图）
 └── logs/                      # 运行日志与原始输出备份
 ```
 
