@@ -53,7 +53,7 @@
 \textbf{上游原始仓库（fork 来源）} & \texttt{https://github.com/weifengliu-ssslab/Benchmark\_SpMV\_using\_CSR5} \\ \hline
 \textbf{核心仓库（代码 + commit 历史，即上游 fork）} & \texttt{https://github.com/SHItx1717/spmv-csr}（GitHub 上 fork 自上述上游，完整历史见 \texttt{master} 分支） \\ \hline
 \textbf{资料仓库（文档 / 资料 / 日志）} & \texttt{https://github.com/SHItx1717/spmv-csr-docs} \\ \hline
-\textbf{向上游 PR} & 已向同主题开源项目 ddemidov/amgcl 提交 PR \#327（\url{https://github.com/ddemidov/amgcl/pull/327}，修复其 OpenMP 构建开关 issue \#235，截至提交时状态为 open、待维护者 review；本项目核心仓库 fork 来源为 CSR5，见第六节说明） \\ \hline
+\textbf{向上游 PR} & 已向同主题开源项目 ddemidov/amgcl 提交 PR \#327（\url{https://github.com/ddemidov/amgcl/pull/327}，修复其 OpenMP 构建开关 issue \#235），该 PR 已于 2026-12-17（UTC）被维护者合并（merge commit \texttt{f741c2c}）；本项目核心仓库 fork 来源为 CSR5，见第六节说明 \\ \hline
 \end{tabular}
 \end{center}
 \vspace{4pt}
@@ -322,7 +322,7 @@ af\_shell1& 4.9269 & 23.0948& 4.6236 & 1.07$\times$ \\ \hline
   \item \textbf{资料}：AI 协助检索 SuiteSparse 矩阵的下载 URL、组名与许可口径；矩阵维度、nnz、类型、年份与 CC-BY 4.0 许可均以 sparse.tamu.edu 官网详情页与 About 页为准，未直接采用 AI 记忆中的数值。
   \item \textbf{文档}：AI 辅助起草本报告与资料仓库的环境记录、数据来源、实验日志骨架；所有性能数字均来自 \texttt{results/} 下提交的原始 CSV 与测试输出，由脚本汇总，未手工编造。
   \item \textbf{调试}：AI 协助定位 OpenMP \texttt{dynamic,1} 调度开销、混合架构线程倒退、中文路径与 venv 安装等问题；修复方案（静态调度、相对路径、ASCII 临时构建、项目内虚拟环境）均经复跑验证。
-  \item \textbf{开源贡献（PR）}：在完成本项目主线后，本人在 AI 辅助下对同主题活跃开源稀疏求解库 \texttt{ddemidov/amgcl}（C++/OpenMP，MIT）做了一次低风险构建改进：针对其 issue \#235“OpenMP 被找到即无条件启用、无法关闭”，在顶层 \texttt{CMakeLists.txt} 增加 \texttt{AMGCL\_USE\_OPENMP} 选项（默认 ON 保持兼容），仅在启用时 \texttt{find\_package(OpenMP)} 并传递编译/链接标志。改动仅 1 个文件（+14/−8 行），未改 C++ 源码；本机用 UCRT64 GCC 15.2.0 + CMake 4.2.3 + Ninja 做了 ON/OFF 双配置验证（ON 时编译规则含 \texttt{-fopenmp}，OFF 时为 0 处且消费者程序仍编译链接成功），随后提交 PR \#327（\url{https://github.com/ddemidov/amgcl/pull/327}）。该 PR 面向与本项目同域的第三方开源项目，\textbf{并非}本项目核心仓库的 fork 来源（CSR5）；是否计入课程“PR 被上游合并”加分以教师评阅口径为准，截至本报告提交时 PR 尚待维护者 review，未合并。
+  \item \textbf{开源贡献（PR）}：在完成本项目主线后，本人在 AI 辅助下对同主题活跃开源稀疏求解库 \texttt{ddemidov/amgcl}（C++/OpenMP，MIT）做了一次低风险构建改进：针对其 issue \#235“OpenMP 被找到即无条件启用、无法关闭”，在顶层 \texttt{CMakeLists.txt} 增加 \texttt{AMGCL\_USE\_OPENMP} 选项（默认 ON 保持兼容），仅在启用时 \texttt{find\_package(OpenMP)} 并传递编译/链接标志。改动仅 1 个文件（+14/−8 行），未改 C++ 源码；本机用 UCRT64 GCC 15.2.0 + CMake 4.2.3 + Ninja 做了 ON/OFF 双配置验证（ON 时编译规则含 \texttt{-fopenmp}，OFF 时为 0 处且消费者程序仍编译链接成功），随后提交 PR \#327（\url{https://github.com/ddemidov/amgcl/pull/327}），该 PR 已于 2026-12-17（UTC）被维护者 ddemidov 合并（merge commit \texttt{f741c2c}，1 个文件 +14/−8 行），维护者评论“Thanks, that makes sense”。该 PR 面向与本项目同域的第三方开源项目，\textbf{并非}本项目核心仓库的 fork 来源（CSR5）；是否计入课程“PR 被上游合并”加分以教师评阅口径为准，本报告如实说明其合并事实与归属。
   \item \textbf{验证方式}：（1）每个非串行实现与串行参考结果比对最大相对误差（$\le7.2\times10^{-7}$），另有 30 项单元测试断言全部通过；（2）所有基准在统一 warmup/repeat 口径下重复运行，原始 CSV 与测试输出提交 Git 可复现；（3）图表由 \texttt{make\_figures.py} 从 CSV 自动生成，报告表格数值与 \texttt{summary.csv} 一致；（4）代码与 commit 历史保留在核心仓库，便于教师复核；（5）外部 PR 的改动、验证命令与链接均保留在资料仓库实验日志中。
 \end{itemize}
 
