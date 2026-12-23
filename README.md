@@ -33,7 +33,7 @@ spmv-csr-docs/
 ├── report/
 │   ├── project-report.tex     # LaTeX 版（ctexart，Tectonic/xelatex 编译）
 │   ├── project-report.md      # Markdown 版（与 tex 双轨同步）
-│   └── project-report.pdf     # 编译产物（14 页，6 张图）
+│   └── project-report.pdf     # 编译产物（17 页，8 张图：结构图 + 7 张结果图）
 └── logs/                      # 运行日志与原始输出备份
 ```
 
@@ -48,6 +48,16 @@ spmv-csr-docs/
 
 > 口径提醒：调度对比实验使用不含 4 路累加器的独立朴素内核，其绝对耗时与正式 `omp_static` 优化版不可直接比较；
 > STREAM 为连续流式带宽，SpMV 的 37.7–44.4 GB/s 为理论最小流量估算，二者口径不同，报告已严格区分。
+
+## P2 扩展（2026-12-23）
+
+在 P1 基础上完成五项扩展（代码、原始数据与图表在核心仓库，报告已同步并重编译为 17 页）：
+
+1. **跨平台构建与许可**：新增 `Makefile`（Linux / macOS / MSYS2-UCRT64 一键构建 `spmv_bench`、`test_csr`、`bandwidth_bench`、`schedule_bench`、`f32_accuracy`，`make test`/`make figures` 目标）与 MIT `LICENSE`；PowerShell 脚本按 `CXX`→MSYS2 UCRT64→`PATH` 探测编译器（规避 `PATH` 中旧 MinGW），`build.ps1` 改相对输出路径；`make_random` 增加 `nnz_per_row > cols` 截断保护。
+2. **guided 调度正式对比**：新增 `omp_guided`（4 路累加 + `schedule(guided)`）；同会话 A/B 两轮 `bench_p2_*.csv` 合并（每配置取最快）显示 guided 仅在 bcsstk32（1.16×）/ af_shell1（1.08×）最佳，其余矩阵 static 更快或持平——朴素内核上的 guided 优势在 4 路累加内核上基本消失。
+3. **float32 量化**：新增 `omp_static_f32`（values/x/y 为 float，静态 + 4 路 float 累加，最小流量 12 B→8 B/nnz），相对同版本 static 额外 1.08–1.72× 加速（多数 1.42–1.51×）；新增 `tools/f32_accuracy.cpp` 双口径精度分析（全 1 / 固定种子随机右端向量，逐元素与相对 L2）：全 1 右端在刚度/不定矩阵 bcsstk18/af_shell1 上因近零空间相消放大至 256/0.164（相对 L2 仅 5.7e-8/1.4e-4），随机右端下 6 矩阵相对 L2 均约 1e-7。
+4. **图表与测试**：`make_figures.py` 新增 P2 图（`fig_p2.png`）与 `p2_summary.csv`，结果图由 6 张增至 7 张；缩短带宽图/调度图内标题；单元测试由 30 增至 36 项断言（guided/float32 一致性、`make_random` 边界），仍是 36 checks / 0 failures。
+5. **报告双轨同步**：报告 tex/md 增补 P2 节（表 5 耗时对比、表 6 float32 精度、图 7 P2 图），更新方法、口径、结论、不足、下一步与 AI 使用说明，Tectonic 重编译 17 页并逐页核对。
 
 ## 提交与规范
 
