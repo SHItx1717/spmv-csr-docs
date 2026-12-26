@@ -53,7 +53,7 @@
 \textbf{上游原始仓库（fork 来源）} & \texttt{https://github.com/weifengliu-ssslab/Benchmark\_SpMV\_using\_CSR5} \\ \hline
 \textbf{核心仓库（代码 + commit 历史，即上游 fork）} & \texttt{https://github.com/SHItx1717/spmv-csr}（GitHub 上 fork 自上述上游，完整历史见 \texttt{master} 分支） \\ \hline
 \textbf{资料仓库（文档 / 资料 / 日志）} & \texttt{https://github.com/SHItx1717/spmv-csr-docs} \\ \hline
-\textbf{向上游 PR} & 已向同主题开源项目 ddemidov/amgcl 提交 PR \#327（\url{https://github.com/ddemidov/amgcl/pull/327}，修复其 OpenMP 构建开关 issue \#235），该 PR 已于 2026-12-17（UTC）被维护者合并（merge commit \texttt{f741c2c}）；本项目核心仓库 fork 来源为 CSR5，见第六节说明 \\ \hline
+\textbf{向上游 PR} & \textbf{无}（核心仓库 fork 来源 CSR5 未提 PR）。另向同域第三方开源项目 ddemidov/amgcl 提交 PR \#327（\url{https://github.com/ddemidov/amgcl/pull/327}，修复其 OpenMP 构建开关 issue \#235），已于 2026-12-17（UTC）被维护者合并（merge commit \texttt{f741c2c}）；该 PR \textbf{并非} fork 上游，是否计入加分以教师口径为准，见第六节说明 \\ \hline
 \end{tabular}
 \end{center}
 \vspace{4pt}
@@ -137,7 +137,7 @@ $\downarrow$ 追加写入 \texttt{results/bench\_*.csv} $\xrightarrow{\text{make
 
 \subsection{输入数据与来源}
 
-全部正式矩阵来自 \textbf{SuiteSparse Matrix Collection}（原 University of Florida Sparse Matrix Collection，\url{https://sparse.tamu.edu/}），以 Matrix Market（\texttt{.mtx}）格式下载，访问日期 2026-12-17。根据官网 About 页（\url{https://sparse.tamu.edu/about}），\textbf{矩阵数据本身采用 CC-BY 4.0 许可}，使用时需署名来源（Kolodziej et al., JOSS 2019；Davis \& Hu, ACM TOMS 2011）；本项目仅在本地实验使用、未重新分发原始矩阵文件（\texttt{data/} 被 \texttt{.gitignore} 忽略）。选样覆盖不同规模、稀疏度与领域，均为对称矩阵（程序自动展开）：
+全部正式矩阵来自 \textbf{SuiteSparse Matrix Collection}（原 University of Florida Sparse Matrix Collection，\url{https://sparse.tamu.edu/}），以 Matrix Market（\texttt{.mtx}）格式下载。该数据集无单独语义版本号，本文以 \textbf{2026-12-17 访问下载的官网矩阵文件快照}为版本标识（各矩阵详情页与 \texttt{.mtx} 文件头保留组名、年份与原始出处）。根据官网 About 页（\url{https://sparse.tamu.edu/about}），\textbf{矩阵数据本身采用 CC-BY 4.0 许可}，使用时需署名来源（Kolodziej et al., JOSS 2019；Davis \& Hu, ACM TOMS 2011）；本项目仅在本地实验使用、未重新分发原始矩阵文件（\texttt{data/} 被 \texttt{.gitignore} 忽略）。选样覆盖不同规模、稀疏度与领域，均为对称矩阵（程序自动展开）：
 
 \begin{center}
 \small
@@ -178,7 +178,7 @@ af\_shell1 & Schenk\_AFE & 504{,}855 & 17{,}588{,}875 & 钣金成形有限元壳
 
 \begin{table}[H]
 \centering
-\caption{各矩阵平均耗时（ms）；“—”表示该实现不适用该线程数}
+\caption{各矩阵平均耗时（ms，warmup10/repeat30）}
 \label{tab:main}
 \small
 \begin{tabular}{|l|r|r|r|r|r|r|r|}

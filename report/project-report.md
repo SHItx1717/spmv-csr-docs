@@ -17,7 +17,7 @@
 | 上游原始仓库（fork 来源） | https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5 |
 | 核心仓库（代码 + commit 历史，即上游 fork） | https://github.com/SHItx1717/spmv-csr （GitHub 上 fork 自上述上游，完整历史见 `master` 分支） |
 | 资料仓库（文档 / 资料 / 日志） | https://github.com/SHItx1717/spmv-csr-docs |
-| 向上游 PR | 已向同主题开源项目 ddemidov/amgcl 提交 PR #327（https://github.com/ddemidov/amgcl/pull/327 ，修复其 OpenMP 构建开关 issue #235），该 PR 已于 2026-12-17（UTC）被维护者合并（merge commit f741c2c）；核心仓库 fork 来源为 CSR5，见第六节 |
+| 向上游 PR | **无**（核心仓库 fork 来源 CSR5 未提 PR）。另：已向同域第三方开源项目 ddemidov/amgcl 提交 PR #327（https://github.com/ddemidov/amgcl/pull/327 ，修复其 OpenMP 构建开关 issue #235），该 PR 已于 2026-12-17（UTC）被维护者合并（merge commit f741c2c）；该 PR **并非** fork 上游，是否计入课程“PR 被上游合并”加分以教师口径为准，见第六节 |
 
 > 说明：三个仓库均已在 GitHub 创建并推送（public）；核心仓库 `spmv-csr` 已直接 fork 自上游（fork 关系为仓库级元数据，与分支内容无关），本地另以 `upstream` remote 关联原始上游；原个人 fork 地址 `SHItx1717/Benchmark_SpMV_using_CSR5` 已重命名为 `spmv-csr`（旧 URL 自动重定向）。
 
@@ -75,7 +75,7 @@ g++ -std=c++17 -O3 -march=native -fopenmp -Wall -Wextra -I src src/*.cpp -o buil
 
 ### 输入数据与来源
 
-全部来自 SuiteSparse Matrix Collection（https://sparse.tamu.edu/），Matrix Market 格式，访问日期 2026-12-17。据官网 About 页，**矩阵数据本身为 CC-BY 4.0 许可**，使用需署名（Kolodziej et al., JOSS 2019；Davis & Hu, ACM TOMS 2011）；本项目仅本地实验、未重新分发原始矩阵（`data/` 被 .gitignore 忽略）。
+全部来自 SuiteSparse Matrix Collection（https://sparse.tamu.edu/），Matrix Market 格式，2026-12-17 访问下载。该数据集无单独语义版本号，本文以 **2026-12-17 访问下载的官网矩阵文件快照**为版本标识（各矩阵详情页与 `.mtx` 文件头保留组名、年份与原始出处）。据官网 About 页，**矩阵数据本身为 CC-BY 4.0 许可**，使用需署名（Kolodziej et al., JOSS 2019；Davis & Hu, ACM TOMS 2011）；本项目仅本地实验、未重新分发原始矩阵（`data/` 被 .gitignore 忽略）。
 
 | 矩阵 | 组 | 行数=列数 | nnz（程序读入） | 类型/领域 | 年份 |
 |---|---|---:|---:|---|---:|

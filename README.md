@@ -41,7 +41,7 @@ spmv-csr-docs/
 
 在主线（串行/OpenMP 优化、6 矩阵基准、4 图、报告）之外，额外完成四项可复现加固，代码与原始数据均在核心仓库：
 
-1. **自动化单元测试**：`tests/test_csr.cpp`（30 项断言，`scripts/run_tests.ps1`），本机 30 checks / 0 failures，输出 `results/test_output.txt`。
+1. **自动化单元测试**：`tests/test_csr.cpp`（P1 阶段 30 项断言，P2 后增至 36 项；`scripts/run_tests.ps1`），P1 时 30 checks / 0 failures，输出 `results/test_output.txt`。
 2. **STREAM 风格实测带宽**：`tools/bandwidth_bench.cpp`（copy/scale/add/triad，n=2^25，`scripts/run_bandwidth.ps1`）；t=16 triad peak 约 49.9 GB/s，单线程约 22.2 GB/s，数据 `results/bandwidth_*.csv`。
 3. **OpenMP 调度策略对比**：`tools/schedule_bench.cpp`（同一朴素内核仅切换 static/dynamic,1/guided，`scripts/run_schedule_bench.ps1`）；dynamic,1 全面最慢，guided 在大矩阵高线程常最快，static 在小矩阵/中线程仍优，数据 `results/bench_schedule_*.csv`。
 4. **图表与报告同步**：`scripts/make_figures.py` 生成 6 张图（新增带宽图、调度图，Roofline 参考线改用 STREAM 实测峰值）；报告 tex/md 双轨增补测试、带宽、调度、参考文献并重新编译 PDF。
