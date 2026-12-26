@@ -53,7 +53,7 @@ spmv-csr-docs/
 
 在 P1 基础上完成五项扩展（代码、原始数据与图表在核心仓库，报告已同步并重编译为 17 页）：
 
-1. **跨平台构建与许可**：新增 `Makefile`（Linux / macOS / MSYS2-UCRT64 一键构建 `spmv_bench`、`test_csr`、`bandwidth_bench`、`schedule_bench`、`f32_accuracy`，`make test`/`make figures` 目标）与 MIT `LICENSE`；PowerShell 脚本按 `CXX`→MSYS2 UCRT64→`PATH` 探测编译器（规避 `PATH` 中旧 MinGW），`build.ps1` 改相对输出路径；`make_random` 增加 `nnz_per_row > cols` 截断保护。
+1. **跨平台构建与许可**：新增 `Makefile`（Linux / macOS / MSYS2-UCRT64 一键构建 `spmv_bench`、`test_csr`、`bandwidth_bench`、`schedule_bench`、`f32_accuracy`，`make test`/`make figures` 目标）与 MIT `LICENSE`；补 `requirements.txt` 固定绘图依赖、`results/README.md` 数据/图表清单与 `.github/workflows/ci.yml`（Ubuntu GCC+OpenMP 构建 + 单元测试）；PowerShell 脚本按 `CXX`→MSYS2 UCRT64→`PATH` 探测编译器（规避 `PATH` 中旧 MinGW），`build.ps1` 改相对输出路径；`make_random` 增加 `nnz_per_row > cols` 截断保护。
 2. **guided 调度正式对比**：新增 `omp_guided`（4 路累加 + `schedule(guided)`）；同会话 A/B 两轮 `bench_p2_*.csv` 合并（每配置取最快）显示 guided 仅在 bcsstk32（1.16×）/ af_shell1（1.08×）最佳，其余矩阵 static 更快或持平——朴素内核上的 guided 优势在 4 路累加内核上基本消失。
 3. **float32 量化**：新增 `omp_static_f32`（values/x/y 为 float，静态 + 4 路 float 累加，最小流量 12 B→8 B/nnz），相对同版本 static 额外 1.08–1.72× 加速（多数 1.42–1.51×）；新增 `tools/f32_accuracy.cpp` 双口径精度分析（全 1 / 固定种子随机右端向量，逐元素与相对 L2）：全 1 右端在刚度/不定矩阵 bcsstk18/af_shell1 上因近零空间相消放大至 256/0.164（相对 L2 仅 5.7e-8/1.4e-4），随机右端下 6 矩阵相对 L2 均约 1e-7。
 4. **图表与测试**：`make_figures.py` 新增 P2 图（`fig_p2.png`）与 `p2_summary.csv`，结果图由 6 张增至 7 张；缩短带宽图/调度图内标题；单元测试由 30 增至 36 项断言（guided/float32 一致性、`make_random` 边界），仍是 36 checks / 0 failures。
