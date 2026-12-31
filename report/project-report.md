@@ -7,17 +7,19 @@
 | 角色 | 姓名 | 学号 |
 |---|---|---|
 | 组长 | 石婷萱 | 2024141530095 |
-| 组员 1 | （无，单人组队） | —— |
-| 组员 2 | （无，单人组队） | —— |
+| 组员 1 | 无 | — |
+| 组员 2 | 无 | — |
 
 ## 仓库信息
 
 | 项目 | 地址 |
 |---|---|
 | 上游原始仓库（fork 来源） | https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5 |
-| 核心仓库（代码 + commit 历史，即上游 fork） | https://github.com/SHItx1717/spmv-csr （GitHub 上 fork 自上述上游，完整历史见 `master` 分支） |
+| 核心仓库（代码 + commit 历史） | https://github.com/SHItx1717/spmv-csr （GitHub 上 fork 自上述上游，完整历史见 `master` 分支） |
 | 资料仓库（文档 / 资料 / 日志） | https://github.com/SHItx1717/spmv-csr-docs |
-| 向上游 PR | **无**（核心仓库 fork 来源 CSR5 未提 PR）。另：已向同域第三方开源项目 ddemidov/amgcl 提交 PR #327（https://github.com/ddemidov/amgcl/pull/327 ，修复其 OpenMP 构建开关 issue #235），该 PR 已于 2026-12-17（UTC）被维护者合并（merge commit f741c2c）；该 PR **并非** fork 上游，是否计入课程“PR 被上游合并”加分以教师口径为准，见第六节 |
+| 向上游 PR | **无**（核心仓库 fork 来源 CSR5 未提 PR；说明见第六节） |
+
+补充：另向第三方开源项目 `ddemidov/amgcl` 提交的 PR #327 已被维护者合并，但该项目并非本项目核心仓库的 fork 上游，是否计入“PR 被上游合并”加分以教师口径为准，详见第六节。
 
 > 说明：三个仓库均已在 GitHub 创建并推送（public）；核心仓库 `spmv-csr` 已直接 fork 自上游（fork 关系为仓库级元数据，与分支内容无关），本地另以 `upstream` remote 关联原始上游；原个人 fork 地址 `SHItx1717/Benchmark_SpMV_using_CSR5` 已重命名为 `spmv-csr`（旧 URL 自动重定向）。
 
@@ -31,9 +33,9 @@
 
 **基础版与进阶版范围**：
 
-- **基础版**：CSR 存储与 Matrix Market（`.mtx`）读取（coordinate real/integer/pattern、symmetric 自动展开、重复列合并、按列排序）；朴素串行基线与 OpenMP 并行版本；真实矩阵正确性校验与计时。
-- **进阶版**：串行 4 路累加器/循环展开；OpenMP 静态行块调度替代 `schedule(dynamic,1)` 并在行间复用累加器；线程数扫描（1/2/4/8/16）；GFLOPS/带宽/加速比与 Roofline 分析；可复现脚本、跨平台 Makefile 与原始 CSV 入库；并额外完成自动化正确性单元测试、STREAM 风格实测带宽微基准、static/dynamic/guided 调度策略隔离对比，以及 P2 扩展（`omp_guided` 与 float32 量化 `omp_static_f32` 的同会话对比 + float32 双口径精度分析，见第三、四节）。
-- 受单人工作量与无独立 GPU 限制，**未**实现 GPU/CUDA、SIMD gather 内联汇编与矩阵重排序，列为后续工作。
+1. **基础版**：CSR 存储与 Matrix Market（`.mtx`）读取（coordinate real/integer/pattern、symmetric 自动展开、重复列合并、按列排序）；朴素串行基线与 OpenMP 并行版本；真实矩阵正确性校验与计时。
+2. **进阶版**：串行 4 路累加器/循环展开；OpenMP 静态行块调度替代 `schedule(dynamic,1)` 并在行间复用累加器；线程数扫描（1/2/4/8/16）；GFLOPS/带宽/加速比与 Roofline 分析；可复现脚本、跨平台 Makefile 与原始 CSV 入库；并额外完成自动化正确性单元测试、STREAM 风格实测带宽微基准、static/dynamic/guided 调度策略隔离对比，以及 P2 扩展（`omp_guided` 与 float32 量化 `omp_static_f32` 的同会话对比 + float32 双口径精度分析，见第三、四节）。
+受单人工作量与无独立 GPU 限制，**未**实现 GPU/CUDA、SIMD gather 内联汇编与矩阵重排序，列为后续工作。
 
 ## 二、方法与系统结构
 
@@ -66,12 +68,12 @@ g++ -std=c++17 -O3 -march=native -fopenmp -Wall -Wextra -I src src/*.cpp -o buil
 
 ### 软硬件环境
 
-- CPU：12th Gen Intel Core i5-1240P，12 核 16 线程（4P+8E 混合架构），支持 AVX2；
-- 内存：16 GB DDR4，无独立加速卡；
-- OS：Windows 11 家庭中文版 10.0.26100（64 位）；
-- 编译器：MSYS2 UCRT64 GCC 15.2.0（x86_64-w64-mingw32），OpenMP 可用（max threads=16）；
-- flags：`-std=c++17 -O3 -march=native -fopenmp -Wall -Wextra`；
-- 脚本/绘图：PowerShell 7.6.4；Python 3.13 + matplotlib 3.11 / pandas 3.1（项目内 `.venv`）。
+1. CPU：12th Gen Intel Core i5-1240P，12 核 16 线程（4P+8E 混合架构），支持 AVX2；
+2. 内存：16 GB DDR4，无独立加速卡；
+3. OS：Windows 11 家庭中文版 10.0.26100（64 位）；
+4. 编译器：MSYS2 UCRT64 GCC 15.2.0（x86_64-w64-mingw32），OpenMP 可用（max threads=16）；
+5. flags：`-std=c++17 -O3 -march=native -fopenmp -Wall -Wextra`；
+6. 脚本/绘图：PowerShell 7.6.4；Python 3.13 + matplotlib 3.11 / pandas 3.1（项目内 `.venv`）。
 
 ### 输入数据与来源
 
@@ -90,16 +92,16 @@ g++ -std=c++17 -O3 -march=native -fopenmp -Wall -Wextra -I src src/*.cpp -o buil
 
 ### 测法与口径
 
-- **主基准指标**：单次耗时取 repeat 均值（另记 min/max/std）；GFLOPS = 2·nnz/t；带宽按理论最小流量估算 BW = (nnz·12 + (rows+1)·4 + rows·8)/t（不含随机访存额外 DRAM 流量，为保守估计）。
-- **主基准次数/预热**：warmup=10、repeat=30，计时仅包裹正式调用，不含读取与校验；表格用 30 次均值。
-- **正确性（正式基准）**：非串行实现与串行参考逐元素比较最大相对误差；正式结果均 ≤ 7.2e-7。
-- **自动化单元测试**：`tests/test_csr.cpp` 不依赖第三方框架，共 36 项断言，覆盖 MTX 解析（general / symmetric 展开 / 重复列合并 / pattern 默认值）、手算小矩阵 SpMV、serial/omp/omp_static/serial_unroll/omp_guided 与串行参考一致性、`max_rel_diff` 语义、float32 内核相对 double 参考误差（$<10^{-4}$）以及 `make_random` 在 `nnz_per_row > cols` 时的截断边界；`scripts/run_tests.ps1`（或 `make test`）一键运行，输出存档 `results/test_output.txt`（本机 36 checks / 0 failures）。
-- **STREAM 风格带宽微基准**：`tools/bandwidth_bench.cpp`，n=2^25 元素/数组（256 MB/数组，3 个数组约 768 MB，远超末级缓存），copy/scale/add/triad 四内核；按 STREAM 惯例计流量（copy/scale 16 B/元素，add/triad 24 B/元素），warmup=5、repeat=20，报告 mean/min 对应 mean/peak GB/s 与校验和；线程扫描 1/2/4/8/16。
-- **调度策略对比**：`tools/schedule_bench.cpp` 同一朴素内核仅切换 static/dynamic,1/guided，warmup=10、repeat=30，6 矩阵 × 1/2/4/8/16 线程；隔离调度变量，绝对耗时不与含 4 路累加器的正式 `omp_static` 直接比较。
-- **P2 同会话 A/B/C 对比**：`scripts/run_p2_bench.ps1` 对 6 矩阵 × 1/2/4/8/16 线程 ×（serial、omp_static、omp_guided、omp_static_f32）统一测量，warmup=10、repeat=30；采集两轮 `results/bench_p2_*.csv`，`make_figures.py` 合并后同矩阵×实现×线程取 `mean_ms` 最小的一次。本机混合 P/E 核与瞬时负载使亚毫秒计时有会话间波动，故 P2 仅作同会话相对比较，绝对耗时与 4.1 表不可跨会话直接比较。float32 最小流量带宽口径为 `(nnz·8+(rows+1)·4+rows·4)/t`。
-- **float32 精度分析**：`tools/f32_accuracy.cpp` 在“全 1 右端向量”（与主基准一致，对刚度矩阵相当于近似刚体模态）与“固定种子 12345、uniform[-1,1] 随机右端向量”（`x` 也先转 float，端到端量化）下比较 `spmv_omp_static_f32` 与 double 串行参考，报告最大绝对误差、最大逐元素相对误差、相对 L2 误差 `||y-y_ref||_2/||y_ref||_2` 与平均绝对误差，结果存 `results/f32_accuracy.csv`。
-- **线程扫描**：1/2/4/8/16；串行固定单线程。
-- **复现**：原始 CSV（`bench_all_*`、`bench_opt_*`、`bench_schedule_*`、`bench_p2_*`、`bandwidth_*`、`f32_accuracy.csv`）与 `test_output.txt` 提交 Git；`make_figures.py` 合并去重（同矩阵×实现×线程取最快一次）生成 summary.csv、p2_summary.csv 与 7 张图。
+1. **主基准指标**：单次耗时取 repeat 均值（另记 min/max/std）；GFLOPS = 2·nnz/t；带宽按理论最小流量估算 BW = (nnz·12 + (rows+1)·4 + rows·8)/t（不含随机访存额外 DRAM 流量，为保守估计）。
+2. **主基准次数/预热**：warmup=10、repeat=30，计时仅包裹正式调用，不含读取与校验；表格用 30 次均值。
+3. **正确性（正式基准）**：非串行实现与串行参考逐元素比较最大相对误差；正式结果均 ≤ 7.2e-7。
+4. **自动化单元测试**：`tests/test_csr.cpp` 不依赖第三方框架，共 36 项断言，覆盖 MTX 解析（general / symmetric 展开 / 重复列合并 / pattern 默认值）、手算小矩阵 SpMV、serial/omp/omp_static/serial_unroll/omp_guided 与串行参考一致性、`max_rel_diff` 语义、float32 内核相对 double 参考误差（$<10^{-4}$）以及 `make_random` 在 `nnz_per_row > cols` 时的截断边界；`scripts/run_tests.ps1`（或 `make test`）一键运行，输出存档 `results/test_output.txt`（本机 36 checks / 0 failures）。
+5. **STREAM 风格带宽微基准**：`tools/bandwidth_bench.cpp`，n=2^25 元素/数组（256 MB/数组，3 个数组约 768 MB，远超末级缓存），copy/scale/add/triad 四内核；按 STREAM 惯例计流量（copy/scale 16 B/元素，add/triad 24 B/元素），warmup=5、repeat=20，报告 mean/min 对应 mean/peak GB/s 与校验和；线程扫描 1/2/4/8/16。
+6. **调度策略对比**：`tools/schedule_bench.cpp` 同一朴素内核仅切换 static/dynamic,1/guided，warmup=10、repeat=30，6 矩阵 × 1/2/4/8/16 线程；隔离调度变量，绝对耗时不与含 4 路累加器的正式 `omp_static` 直接比较。
+7. **P2 同会话 A/B/C 对比**：`scripts/run_p2_bench.ps1` 对 6 矩阵 × 1/2/4/8/16 线程 ×（serial、omp_static、omp_guided、omp_static_f32）统一测量，warmup=10、repeat=30；采集两轮 `results/bench_p2_*.csv`，`make_figures.py` 合并后同矩阵×实现×线程取 `mean_ms` 最小的一次。本机混合 P/E 核与瞬时负载使亚毫秒计时有会话间波动，故 P2 仅作同会话相对比较，绝对耗时与 4.1 表不可跨会话直接比较。float32 最小流量带宽口径为 `(nnz·8+(rows+1)·4+rows·4)/t`。
+8. **float32 精度分析**：`tools/f32_accuracy.cpp` 在“全 1 右端向量”（与主基准一致，对刚度矩阵相当于近似刚体模态）与“固定种子 12345、uniform[-1,1] 随机右端向量”（`x` 也先转 float，端到端量化）下比较 `spmv_omp_static_f32` 与 double 串行参考，报告最大绝对误差、最大逐元素相对误差、相对 L2 误差 `||y-y_ref||_2/||y_ref||_2` 与平均绝对误差，结果存 `results/f32_accuracy.csv`。
+9. **线程扫描**：1/2/4/8/16；串行固定单线程。
+10. **复现**：原始 CSV（`bench_all_*`、`bench_opt_*`、`bench_schedule_*`、`bench_p2_*`、`bandwidth_*`、`f32_accuracy.csv`）与 `test_output.txt` 提交 Git；`make_figures.py` 合并去重（同矩阵×实现×线程取最快一次）生成 summary.csv、p2_summary.csv 与 7 张图。
 
 ## 四、结果与分析
 
@@ -215,12 +217,12 @@ float32 内核相对 double 串行参考的精度（`results/f32_accuracy.csv`�
 
 ## 六、AI 使用说明
 
-- **代码**：AI 辅助生成/重构 CSR 结构、MTX 读取器、SpMV 内核（含 `omp_guided` 与 float32 内核）、基准程序、单元测试（`tests/test_csr.cpp`）、STREAM 带宽/调度对比/float32 精度微基准（`tools/`）及 PowerShell/Python 脚本、跨平台 `Makefile`、`LICENSE` 初稿；本人逐行审阅修正参数名、中文路径编码（MinGW filesystem 与 ld 对中文绝对路径报错，改相对路径与 ASCII 临时构建目录）、`PATH` 中旧 MinGW 误命中（改为优先 `CXX` 与 MSYS2 UCRT64）、调度策略与 CSV 口径，并编译运行通过。
-- **资料**：AI 协助检索下载 URL、组名与许可；维度/nnz/类型/年份与 CC-BY 4.0 许可均以 sparse.tamu.edu 官网为准。
-- **文档**：AI 辅助起草报告与资料仓库文档骨架；性能数字均来自 results/ 提交的原始 CSV 与测试输出，由脚本汇总。
-- **调试**：AI 协助定位 dynamic,1 调度开销、混合架构线程倒退、中文路径与 venv 问题、float32 在全 1 右端向量下病态矩阵误差放大（定位为近零空间相消，并以随机右端向量与相对 L2 误差交叉验证）；修复均经复跑验证。
-- **开源贡献（PR）**：主线完成后，在 AI 辅助下对同主题活跃开源稀疏求解库 `ddemidov/amgcl`（C++/OpenMP，MIT）做了低风险构建改进：针对 issue #235「OpenMP 被找到即无条件启用、无法关闭」，在顶层 `CMakeLists.txt` 增加 `AMGCL_USE_OPENMP` 选项（默认 ON 保持兼容），仅在启用时 `find_package(OpenMP)` 并传递标志。改动仅 1 个文件（+14/−8 行），未改 C++ 源码；本机用 UCRT64 GCC 15.2.0 + CMake 4.2.3 + Ninja 做 ON/OFF 双配置验证（ON 时编译规则含 `-fopenmp`，OFF 时为 0 处且消费者程序仍编译链接成功），随后提交 PR #327（https://github.com/ddemidov/amgcl/pull/327 ），该 PR 已于 2026-12-17（UTC）被维护者 ddemidov 合并（merge commit f741c2c，1 个文件 +14/−8 行），维护者评论“Thanks, that makes sense”。该 PR 面向与本项目同域的第三方开源项目，**并非**核心仓库 fork 来源（CSR5）；是否计入课程「PR 被上游合并」加分以教师评阅口径为准，本报告如实说明其合并事实与归属。
-- **验证方式**：非串行实现与串行参考比对误差（双精度 ≤7.2e-7；float32 另以全 1/随机右端向量双口径评估逐元素与相对 L2 误差），另有 36 项单元测试断言全部通过；统一 warmup/repeat 重复测量、原始 CSV 与测试输出入库；图表由 make_figures.py 自动生成、与 summary.csv、p2_summary.csv、f32_accuracy.csv 一致；代码与 commit 历史保留在核心仓库供复核；外部 PR 的改动、验证命令与链接保留在资料仓库实验日志中。
+1. **代码**：AI 辅助生成/重构 CSR 结构、MTX 读取器、SpMV 内核（含 `omp_guided` 与 float32 内核）、基准程序、单元测试（`tests/test_csr.cpp`）、STREAM 带宽/调度对比/float32 精度微基准（`tools/`）及 PowerShell/Python 脚本、跨平台 `Makefile`、`LICENSE` 初稿；本人逐行审阅修正参数名、中文路径编码（MinGW filesystem 与 ld 对中文绝对路径报错，改相对路径与 ASCII 临时构建目录）、`PATH` 中旧 MinGW 误命中（改为优先 `CXX` 与 MSYS2 UCRT64）、调度策略与 CSV 口径，并编译运行通过。
+2. **资料**：AI 协助检索下载 URL、组名与许可；维度/nnz/类型/年份与 CC-BY 4.0 许可均以 sparse.tamu.edu 官网为准。
+3. **文档**：AI 辅助起草报告与资料仓库文档骨架；性能数字均来自 results/ 提交的原始 CSV 与测试输出，由脚本汇总。
+4. **调试**：AI 协助定位 dynamic,1 调度开销、混合架构线程倒退、中文路径与 venv 问题、float32 在全 1 右端向量下病态矩阵误差放大（定位为近零空间相消，并以随机右端向量与相对 L2 误差交叉验证）；修复均经复跑验证。
+5. **开源贡献（PR）**：主线完成后，在 AI 辅助下对同主题活跃开源稀疏求解库 `ddemidov/amgcl`（C++/OpenMP，MIT）做了低风险构建改进：针对 issue #235「OpenMP 被找到即无条件启用、无法关闭」，在顶层 `CMakeLists.txt` 增加 `AMGCL_USE_OPENMP` 选项（默认 ON 保持兼容），仅在启用时 `find_package(OpenMP)` 并传递标志。改动仅 1 个文件（+14/−8 行），未改 C++ 源码；本机用 UCRT64 GCC 15.2.0 + CMake 4.2.3 + Ninja 做 ON/OFF 双配置验证（ON 时编译规则含 `-fopenmp`，OFF 时为 0 处且消费者程序仍编译链接成功），随后提交 PR #327（https://github.com/ddemidov/amgcl/pull/327 ），该 PR 已于 2026-12-17（UTC）被维护者 ddemidov 合并（merge commit f741c2c，1 个文件 +14/−8 行），维护者评论“Thanks, that makes sense”。该 PR 面向与本项目同域的第三方开源项目，**并非**核心仓库 fork 来源（CSR5）；是否计入课程「PR 被上游合并」加分以教师评阅口径为准，本报告如实说明其合并事实与归属。
+6. **验证方式**：非串行实现与串行参考比对误差（双精度 ≤7.2e-7；float32 另以全 1/随机右端向量双口径评估逐元素与相对 L2 误差），另有 36 项单元测试断言全部通过；统一 warmup/repeat 重复测量、原始 CSV 与测试输出入库；图表由 make_figures.py 自动生成、与 summary.csv、p2_summary.csv、f32_accuracy.csv 一致；代码与 commit 历史保留在核心仓库供复核；外部 PR 的改动、验证命令与链接保留在资料仓库实验日志中。
 
 ## 参考文献
 

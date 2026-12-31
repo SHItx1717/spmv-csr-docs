@@ -2,17 +2,20 @@
 % 题目五：SpMV/CSR 稀疏矩阵向量乘的 CPU 优化
 % 编译：xelatex project-report.tex（需 ctex 宏包；Overleaf 选 XeLaTeX 亦可）
 \documentclass[12pt,a4paper]{ctexart}
-\usepackage[margin=2.4cm]{geometry}
+\usepackage[margin=2.5cm]{geometry}
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{array}
 \usepackage{xcolor}
 \usepackage{float}
 \usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{xurl}
 \usepackage{hyperref}
 \hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue}
 \graphicspath{{../../spmv-csr/results/figures/}}
 \emergencystretch=3em  % 缓解中英文混排时长英文路径/子句 token 造成的轻微 overfull
+\setlist[enumerate]{label=\arabic*., leftmargin=1.8em, labelsep=0.35em, topsep=3pt, itemsep=2pt, parsep=0pt}
 
 \ctexset{
   section = {
@@ -20,8 +23,8 @@
     name = {,、},
     number = \chinese{section},
     aftername = {},
-    beforeskip = 16pt plus 4pt,
-    afterskip = 9pt plus 2pt,
+    beforeskip = 18pt plus 4pt,
+    afterskip = 10pt plus 2pt,
   }
 }
 
@@ -31,7 +34,7 @@
   {\heiti\bfseries\fontsize{20pt}{30pt}\selectfont 《计算机组成与体系结构》课程项目报告}\\[10pt]
   {\zihao{4} 题目编号与名称：\#5（SpMV/CSR 稀疏矩阵向量乘 CPU 优化）}
 \end{center}
-\vspace{4pt}
+\vspace{6pt}
 
 \noindent{\heiti\bfseries 队员信息（贡献份额无需填写，将由教师侧 AI 分析三仓库 commit / PR 历史核定）}
 \begin{center}
@@ -39,24 +42,26 @@
 \hline
 \textbf{角色} & \textbf{姓名} & \textbf{学号} \\ \hline
 组长 & 石婷萱 & 2024141530095 \\ \hline
-组员 1 & （无，单人组队） & —— \\ \hline
-组员 2 & （无，单人组队） & —— \\ \hline
+组员 1 & 无 & — \\ \hline
+组员 2 & 无 & — \\ \hline
 \end{tabular}
 \end{center}
-\vspace{4pt}
+\vspace{6pt}
 
 \noindent{\heiti\bfseries 仓库信息（三仓库一律 public，评分结束后方可转私有）}
 \begin{center}
 \small
-\begin{tabular}{|p{4.6cm}|p{10.6cm}|}
+\begin{tabular}{|p{3.8cm}|p{5.8cm}|}
 \hline
-\textbf{上游原始仓库（fork 来源）} & \texttt{https://github.com/weifengliu-ssslab/Benchmark\_SpMV\_using\_CSR5} \\ \hline
-\textbf{核心仓库（代码 + commit 历史，即上游 fork）} & \texttt{https://github.com/SHItx1717/spmv-csr}（GitHub 上 fork 自上述上游，完整历史见 \texttt{master} 分支） \\ \hline
-\textbf{资料仓库（文档 / 资料 / 日志）} & \texttt{https://github.com/SHItx1717/spmv-csr-docs} \\ \hline
-\textbf{向上游 PR} & \textbf{无}（核心仓库 fork 来源 CSR5 未提 PR）。另向同域第三方开源项目 ddemidov/amgcl 提交 PR \#327（\url{https://github.com/ddemidov/amgcl/pull/327}，修复其 OpenMP 构建开关 issue \#235），已于 2026-12-17（UTC）被维护者合并（merge commit \texttt{f741c2c}）；该 PR \textbf{并非} fork 上游，是否计入加分以教师口径为准，见第六节说明 \\ \hline
+\textbf{上游原始仓库（fork 来源）} & \url{https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5} \\ \hline
+\textbf{核心仓库（代码 + commit 历史）} & \url{https://github.com/SHItx1717/spmv-csr}（GitHub 上 fork 自上述上游，完整历史见 \texttt{master} 分支） \\ \hline
+\textbf{资料仓库（文档 / 资料 / 日志）} & \url{https://github.com/SHItx1717/spmv-csr-docs} \\ \hline
+\textbf{向上游 PR} & \textbf{无}（核心仓库 fork 来源 CSR5 未提 PR；说明见第六节） \\ \hline
 \end{tabular}
 \end{center}
 \vspace{4pt}
+
+\noindent 补充：另向第三方开源项目 \texttt{ddemidov/amgcl} 提交的 PR \#327 已被维护者合并，但该项目并非本项目核心仓库的 fork 上游，是否计入“PR 被上游合并”加分以教师口径为准，详见第六节。
 
 \section{背景与选题}
 
@@ -65,10 +70,10 @@
 \textbf{选题理由}：其一，SpMV/CSR 是课程“第一性原理、势函数、数值与赛题”方向下明确给出的题目，问题边界清晰、可在普通笔记本 CPU 上完整复现，不依赖昂贵 GPU；其二，它同时涉及串行优化（依赖链、循环展开、指令级并行）、共享内存并行（OpenMP 调度与负载均衡）、缓存局部性与带宽分析，能充分覆盖并行、循环展开、按行分块与带宽建模等优化手段；其三，SuiteSparse Matrix Collection 提供大量公开真实矩阵，数据来源与许可清晰，便于可复现实验\cite{davis2011}。
 
 \textbf{基础版与进阶版范围界定}：
-\begin{itemize}
+\begin{enumerate}
   \item \textbf{基础版}：实现 CSR 存储与 Matrix Market（\texttt{.mtx}）读取（支持 coordinate real/integer/pattern 与 symmetric 自动展开、重复列合并、按列排序），给出朴素串行 SpMV 基线与 OpenMP 并行版本，在若干真实矩阵上完成正确性校验与计时。
   \item \textbf{进阶版}：在基础版之上实现（1）串行行内 4 路累加器与循环展开以打破浮点加法依赖链；（2）OpenMP 静态行块调度替代朴素 \texttt{schedule(dynamic,1)}，并在每线程内行内使用 4 路累加；（3）系统的线程数扫描（1/2/4/8/16）、GFLOPS 与最小流量带宽统计、加速比与 Roofline 分析；（4）可复现的一键构建/下载/基准脚本、跨平台 Makefile 与原始 CSV 数据入库；（5）自动化正确性单元测试、STREAM 风格实测带宽微基准与 static/dynamic/guided 调度策略隔离对比（见第三、四节）；（6）P2 扩展：在 4 路累加内核上对比 guided 调度（\texttt{omp\_guided}）与 float32 量化（\texttt{omp\_static\_f32}），并专项评估 float32 在全 1 / 随机右端向量下的精度（见 4.4 节）。
-\end{itemize}
+\end{enumerate}
 受单人工作量与本机无独立 GPU 限制，本项目聚焦 CPU 共享内存优化，\textbf{未}实现 GPU/CUDA、SIMD gather 内联汇编与矩阵重排序（Cuthill–McKee 等），这些列为后续工作（见第五节）。
 
 \section{方法与系统结构}
@@ -91,13 +96,13 @@ g++ -std=c++17 -O3 -march=native -fopenmp -Wall -Wextra \
 
 \textbf{优化 1（串行 ILP，\texttt{serial\_unroll}）}：朴素行内循环中 \texttt{sum += ...} 形成一条串行浮点加法依赖链，CPU 乱序窗口难以充分重叠。改为 4 个独立累加器 \texttt{s0..s3}，每次处理 4 个非零元，最后合并，缩短依赖链、提升指令级并行（ILP）。需要说明：本实现以循环展开与多累加器打破浮点加法依赖链为主，\textbf{未显式编写 SIMD 向量指令，也未通过反汇编验证编译器是否生成向量指令}，因此不将其表述为已完成的 SIMD 向量化；显式 SIMD gather 列为后续工作。
 
-\textbf{优化 2（OpenMP 静态调度 + 行内累加，\texttt{omp\_static}）}：朴素 \texttt{schedule(dynamic,1)} 对每一行都进行一次动态调度与原子领取，在行数多达 50 万的矩阵上调度开销显著（实测单线程都比串行慢数倍，见第四节）。本项目所用 FEM/结构类对称矩阵各行非零数较均匀，故改用 \texttt{schedule(static)} 将行均分到线程，消除逐行调度开销；同时在每个线程的行内复用优化 1 的 4 路累加器。线程数通过 \texttt{num\_threads(T)} 显式指定并扫描 1/2/4/8/16。
+\textbf{优化 2（OpenMP 静态调度 + 累加，\texttt{omp\_static}）}：朴素 \texttt{schedule(dynamic,1)} 每行都进行一次动态调度与原子领取，在行数多达 50 万的矩阵上调度开销显著（实测单线程都比串行慢数倍，见第四节）。本项目所用 FEM/结构类对称矩阵各行非零数较均匀，故改用 \texttt{schedule(static)} 将行均分到线程，消除逐行调度开销；同时在每个线程的行内复用优化 1 的 4 路累加器。线程数通过 \texttt{num\_threads(T)} 显式指定并扫描 1/2/4/8/16。
 
 \textbf{优化 3（guided 调度，\texttt{omp\_guided}）}：与优化 2 完全相同的行内 4 路累加器，仅把调度子句改为 \texttt{schedule(guided)}。3.3 节的调度隔离实验表明在朴素内核下 guided 在大矩阵高线程常优于 static，本优化在正式 4 路累加内核上复核该结论是否成立（见 4.4 节）。
 
 \textbf{优化 4（float32 量化，\texttt{omp\_static\_f32}）}：将 CSR 的 \texttt{values}、输入向量 \texttt{x} 与输出 \texttt{y} 由 double 压缩为 float（\texttt{col\_idx} 与 \texttt{row\_ptr} 仍为 int32），每非零元的最小流量由 $8+4=12$\,B 降至 $4+4=8$\,B（理论减少 $33\%$），内核为静态调度 + 行内 4 路 float 累加；访存模式与并行划分不变，仅以精度换带宽。由于单精度在病态矩阵上的抵消误差需单独界定，另写 \texttt{tools/f32\_accuracy.cpp} 在“全 1”与“固定种子随机”两种右端向量下比较逐元素最大相对误差与相对 $L_2$ 误差（见 4.4 节），不把 float32 作为所有求解场景的默认替代。
 
-\textbf{调度策略隔离对比（补充实验）}：为单独考察调度子句的影响，另写 \texttt{tools/schedule\_bench.cpp}，使用\textbf{同一朴素行并行内核}（行内单累加器，不含 4 路累加器），仅把调度改为 \texttt{static}、\texttt{dynamic,1}、\texttt{guided} 三种，在 6 个矩阵 × 1/2/4/8/16 线程下统一测量（见 4.3 节）。该实验用于隔离“调度策略”变量，其绝对耗时与正式优化版 \texttt{omp\_static}（static 调度 + 行内 4 路累加）\textbf{不可直接比较}。
+\textbf{调度策略隔离对比（补充实验）}：为单独考察调度子句的影响，另写 \texttt{tools/\allowbreak schedule\_bench.cpp}，使用\textbf{同一朴素行并行内核}（行内单累加器，不含 4 路累加器），仅把调度改为 \texttt{static}、\texttt{dynamic,1}、\texttt{guided} 三种，在 6 个矩阵 × 1/2/4/8/16 线程下统一测量（见 4.3 节）。该实验用于隔离“调度策略”变量，其绝对耗时与正式优化版 \texttt{omp\_static}（static 调度 + 行内 4 路累加）\textbf{不可直接比较}。
 
 \textbf{并行与数据划分}：SpMV 按行划分，\texttt{y[r]} 仅由第 $r$ 行计算，线程间无写冲突、无需归约，属于天然的“ embarrassingly parallel ”行并行；唯一共享只读数据为 \texttt{x}、\texttt{col\_idx}、\texttt{values}。
 
@@ -126,14 +131,14 @@ $\downarrow$ 追加写入 \texttt{results/bench\_*.csv} $\xrightarrow{\text{make
 
 \subsection{软硬件环境}
 
-\begin{itemize}
+\begin{enumerate}
   \item \textbf{CPU}：12th Gen Intel Core i5-1240P，12 核 16 线程（4 性能核 P-core + 8 能效核 E-core 混合架构），支持 AVX2；
   \item \textbf{内存}：16\,GB DDR4（无独立加速卡，纯 CPU 方案）；
   \item \textbf{OS}：Microsoft Windows 11 家庭中文版 10.0.26100（64 位）；
   \item \textbf{编译器}：MSYS2 UCRT64 GCC 15.2.0（\texttt{x86\_64-w64-mingw32}），OpenMP 可用（\texttt{omp\_get\_max\_threads()}=16）；
   \item \textbf{编译 flags}：\texttt{-std=c++17 -O3 -march=native -fopenmp -Wall -Wextra}；
   \item \textbf{脚本/绘图}：PowerShell 7.6.4；Python 3.13 + matplotlib 3.11 / pandas 3.1（项目内 \texttt{.venv}）。
-\end{itemize}
+\end{enumerate}
 
 \subsection{输入数据与来源}
 
@@ -141,6 +146,7 @@ $\downarrow$ 追加写入 \texttt{results/bench\_*.csv} $\xrightarrow{\text{make
 
 \begin{center}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{|l|l|r|r|l|l|}
 \hline
 \textbf{矩阵} & \textbf{组} & \textbf{行数=列数} & \textbf{nnz（程序读入）} & \textbf{类型/领域} & \textbf{年份} \\ \hline
@@ -157,7 +163,7 @@ af\_shell1 & Schenk\_AFE & 504{,}855 & 17{,}588{,}875 & 钣金成形有限元壳
 
 \subsection{测法与口径}
 
-\begin{itemize}
+\begin{enumerate}
   \item \textbf{主基准指标定义}：单次 SpMV 耗时取稳态重复测量的\textbf{均值}（另记录 min/max/std）；浮点吞吐 $\mathrm{GFLOPS}=2\cdot\mathrm{nnz}/t$（每次非零元计 1 次乘 + 1 次加）；带宽按\textbf{理论最小流量口径}估算：$\mathrm{BW}=(\mathrm{nnz}\cdot12+(\mathrm{rows}+1)\cdot4+\mathrm{rows}\cdot8)/t$（\texttt{values} 8B + \texttt{col\_idx} 4B 每非零元，\texttt{row\_ptr} 4B/行，输出 \texttt{y} 8B/行），该值为最小必需字节流量除以时间，\textbf{不含}随机访存缓存未命中带来的额外 DRAM 流量，故为保守估计。
   \item \textbf{主基准次数与预热}：每个配置 warmup=10 次、repeat=30 次，计时仅包裹正式 repeat 调用，不含矩阵读取与校验；报告表格使用 30 次均值。
   \item \textbf{正确性（正式基准）}：每个非串行实现均与朴素串行参考结果逐元素比较，报告最大相对误差 $\max_i|y_i-y_i^{ref}|/\max(1,|y_i^{ref}|)$；所有正式结果误差 $\le 7.2\times10^{-7}$（浮点累加顺序不同导致的舍入差异，远低于 $10^{-6}$ 阈值）。
@@ -167,8 +173,8 @@ af\_shell1 & Schenk\_AFE & 504{,}855 & 17{,}588{,}875 & 钣金成形有限元壳
   \item \textbf{P2 同会话 A/B/C 对比}：\texttt{scripts/run\_p2\_bench.ps1} 对 6 矩阵 × 1/2/4/8/16 线程 ×（serial、omp\_static、omp\_guided、omp\_static\_f32）统一测量，warmup=10、repeat=30；共采集两轮 \texttt{results/bench\_p2\_*.csv}，\texttt{make\_figures.py} 合并后同矩阵×实现×线程取 \texttt{mean\_ms} 最小的一次。本机混合 P/E 核与瞬时负载使亚毫秒计时有会话间波动，故 P2 仅作同会话相对比较，绝对耗时与表~\ref{tab:main} 不可跨会话直接比较。float32 最小流量带宽口径为 $\mathrm{BW}_{f32}=(\mathrm{nnz}\cdot8+(\mathrm{rows}+1)\cdot4+\mathrm{rows}\cdot4)/t$。
   \item \textbf{float32 精度分析}：\texttt{tools/f32\_accuracy.cpp} 在“全 1 右端向量”（与主基准一致，对刚度矩阵相当于近似刚体模态）与“固定种子 12345、uniform$[-1,1]$ 随机右端向量”（\texttt{x} 也先转 float，端到端量化）下比较 \texttt{spmv\_omp\_static\_f32} 与 double 串行参考，报告最大绝对误差、最大逐元素相对误差（与主基准同口径）、相对 $L_2$ 误差 $\|y-y^{ref}\|_2/\|y^{ref}\|_2$ 与平均绝对误差，结果存 \texttt{results/f32\_accuracy.csv}。
   \item \textbf{线程扫描}：OpenMP 线程数取 1/2/4/8/16；串行实现固定单线程。
-  \item \textbf{复现}：所有原始计时（\texttt{bench\_all\_*.csv}、\texttt{bench\_opt\_*.csv}、\texttt{bench\_schedule\_*.csv}、\texttt{bench\_p2\_*.csv}、\texttt{bandwidth\_*.csv}、\texttt{f32\_accuracy.csv}）与 \texttt{test\_output.txt} 均存于 \texttt{results/} 并提交 Git；\texttt{make\_figures.py} 合并去重（同矩阵×实现×线程取最快一次）生成 \texttt{summary.csv}、\texttt{p2\_summary.csv} 与 7 张图。
-\end{itemize}
+  \item \textbf{复现}：所有原始计时（\allowbreak\texttt{bench\_all\_*.csv}、\texttt{bench\_opt\_*.csv}、\texttt{bench\_schedule\_*.csv}、\texttt{bench\_p2\_*.csv}、\texttt{bandwidth\_*.csv}、\texttt{f32\_accuracy.csv}）与 \texttt{test\_output.txt} 均存于 \texttt{results/} 并提交 Git；\texttt{make\_figures.py} 合并去重（同矩阵×实现×线程取最快一次）生成 \texttt{summary.csv}、\texttt{p2\_summary.csv} 与 7 张图。
+\end{enumerate}
 
 \section{结果与分析}
 
@@ -181,6 +187,7 @@ af\_shell1 & Schenk\_AFE & 504{,}855 & 17{,}588{,}875 & 钣金成形有限元壳
 \caption{各矩阵平均耗时（ms，warmup10/repeat30）}
 \label{tab:main}
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{|l|r|r|r|r|r|r|r|}
 \hline
 \textbf{矩阵} & \textbf{朴素串行} & \textbf{串行+4路累加} & \textbf{OMP静态 t=1} & \textbf{t=2} & \textbf{t=4} & \textbf{t=8} & \textbf{t=16} \\ \hline
@@ -372,14 +379,14 @@ af\_shell1& 1.64$\times$10$^{-1}$ & 1.43$\times$10$^{-4}$ & 2.31$\times$10$^{-3}
 
 本项目在以下环节使用了 AI 辅助，所有产出均经本人在本机编译、运行与核对：
 
-\begin{itemize}
+\begin{enumerate}
   \item \textbf{代码}：AI 辅助生成与重构了 CSR 数据结构、Matrix Market 读取器、串行/OpenMP/优化版 SpMV 内核（含 \texttt{omp\_guided} 与 float32 内核）、基准计时程序、单元测试（\texttt{tests/test\_csr.cpp}）、STREAM 带宽/调度对比/float32 精度微基准（\texttt{tools/}）以及 PowerShell/Python 脚本与跨平台 \texttt{Makefile}、\texttt{LICENSE} 的初稿；本人逐行审阅、修正了参数名、中文路径编码（MinGW \texttt{std::filesystem} 与 \texttt{ld} 对中文绝对路径报错，改为项目内相对路径与 ASCII 临时构建目录）、\texttt{PATH} 中旧 MinGW 误命中（改为优先 \texttt{CXX} 与 MSYS2 UCRT64）、调度策略与 CSV 口径，并实际编译运行通过。
   \item \textbf{资料}：AI 协助检索 SuiteSparse 矩阵的下载 URL、组名与许可口径；矩阵维度、nnz、类型、年份与 CC-BY 4.0 许可均以 sparse.tamu.edu 官网详情页与 About 页为准，未直接采用 AI 记忆中的数值。
   \item \textbf{文档}：AI 辅助起草本报告与资料仓库的环境记录、数据来源、实验日志骨架；所有性能数字均来自 \texttt{results/} 下提交的原始 CSV 与测试输出，由脚本汇总，未手工编造。
   \item \textbf{调试}：AI 协助定位 OpenMP \texttt{dynamic,1} 调度开销、混合架构线程倒退、中文路径与 venv 安装、float32 在全 1 右端向量下病态矩阵误差放大（定位为近零空间相消，并以随机右端向量与相对 $L_2$ 误差交叉验证）等问题；修复方案（静态调度、相对路径、ASCII 临时构建、项目内虚拟环境、双口径精度评估）均经复跑验证。
   \item \textbf{开源贡献（PR）}：在完成本项目主线后，本人在 AI 辅助下对同主题活跃开源稀疏求解库 \texttt{ddemidov/amgcl}（C++/OpenMP，MIT）做了一次低风险构建改进：针对其 issue \#235“OpenMP 被找到即无条件启用、无法关闭”，在顶层 \texttt{CMakeLists.txt} 增加 \texttt{AMGCL\_USE\_OPENMP} 选项（默认 ON 保持兼容），仅在启用时 \texttt{find\_package(OpenMP)} 并传递编译/链接标志。改动仅 1 个文件（+14/−8 行），未改 C++ 源码；本机用 UCRT64 GCC 15.2.0 + CMake 4.2.3 + Ninja 做了 ON/OFF 双配置验证（ON 时编译规则含 \texttt{-fopenmp}，OFF 时为 0 处且消费者程序仍编译链接成功），随后提交 PR \#327（\url{https://github.com/ddemidov/amgcl/pull/327}），该 PR 已于 2026-12-17（UTC）被维护者 ddemidov 合并（merge commit \texttt{f741c2c}，1 个文件 +14/−8 行），维护者评论“Thanks, that makes sense”。该 PR 面向与本项目同域的第三方开源项目，\textbf{并非}本项目核心仓库的 fork 来源（CSR5）；是否计入课程“PR 被上游合并”加分以教师评阅口径为准，本报告如实说明其合并事实与归属。
   \item \textbf{验证方式}：（1）每个非串行实现与串行参考结果比对最大相对误差（双精度 $\le7.2\times10^{-7}$；float32 另以全 1/随机右端向量双口径评估逐元素与相对 $L_2$ 误差，见表~\ref{tab:f32acc}），另有 36 项单元测试断言全部通过；（2）所有基准在统一 warmup/repeat 口径下重复运行，原始 CSV 与测试输出提交 Git 可复现；（3）图表由 \texttt{make\_figures.py} 从 CSV 自动生成，报告表格数值与 \texttt{summary.csv}、\texttt{p2\_summary.csv}、\texttt{f32\_accuracy.csv} 一致；（4）代码与 commit 历史保留在核心仓库，便于教师复核；（5）外部 PR 的改动、验证命令与链接均保留在资料仓库实验日志中。
-\end{itemize}
+\end{enumerate}
 
 \begin{thebibliography}{99}
 \bibitem{csr5} Liu W, Vinter B. CSR5: An Efficient Storage Format for Cross-Platform Sparse Matrix-Vector Multiplication. \emph{Proceedings of the 29th ACM International Conference on Supercomputing (ICS'15)}, 2015: 339--350.
