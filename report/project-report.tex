@@ -92,7 +92,7 @@ g++ -std=c++17 -O3 -march=native -fopenmp -Wall -Wextra \
     -I src src/*.cpp -o build/spmv_bench.exe
 \end{verbatim}
 \end{center}
-一键脚本：\texttt{scripts/build.ps1} 编译主基准；\texttt{scripts/download\_matrices.ps1} 下载并解压矩阵；\texttt{scripts/run\_all\_bench.ps1} 跑基线、\texttt{scripts/run\_opt\_bench.ps1} 跑优化版；\texttt{scripts/run\_tests.ps1} 跑单元测试、\texttt{scripts/run\_bandwidth.ps1} 跑带宽微基准、\texttt{scripts/run\_schedule\_bench.ps1} 跑调度对比、\texttt{scripts/run\_p2\_bench.ps1} 跑 P2 对比、\texttt{scripts/run\_f32\_accuracy.ps1} 跑 float32 精度分析；\texttt{scripts/make\_figures.py} 汇总 CSV 并绘制 7 张图。仓库另提供跨平台 \texttt{Makefile}（Linux / macOS / MSYS2-UCRT64：\texttt{make} 构建全部可执行文件，\texttt{make test} 跑测试，\texttt{make figures} 重绘图表）与 MIT \texttt{LICENSE}；PowerShell 脚本按 \texttt{CXX} 环境变量 → 本机 MSYS2 UCRT64 → \texttt{PATH} 中 \texttt{g++} 顺序探测编译器（避免命中 \texttt{PATH} 中旧 MinGW），\texttt{build.ps1} 使用相对输出路径 \texttt{build/spmv\_bench.exe}。其中单元测试、带宽、调度与精度分析程序各自含 \texttt{main}，不被 \texttt{build.ps1}（仅编译 \texttt{src/*.cpp} 到同一 exe）纳入，由对应脚本在 ASCII 临时目录单独编译，以兼容非 ASCII 仓库路径下 MinGW \texttt{ld} 的输出路径编码问题。
+一键脚本：\texttt{scripts/build.ps1} 编译主基准；\texttt{scripts/download\_matrices.ps1} 下载并解压矩阵；\texttt{scripts/run\_all\_bench.ps1} 跑基线、\texttt{scripts/run\_opt\_bench.ps1} 跑优化版；\texttt{scripts/run\_tests.ps1} 跑单元测试、\texttt{scripts/run\_bandwidth.ps1} 跑带宽微基准、\texttt{scripts/run\_schedule\_bench.ps1} 跑调度对比、\texttt{scripts/run\_p2\_bench.ps1} 跑 P2 对比、\texttt{scripts/run\_f32\_accuracy.ps1} 跑 float32 精度分析；\texttt{scripts/make\_figures.py} 汇总 CSV 并绘制 7 张图。仓库另提供跨平台 \texttt{Makefile}（Linux / macOS / MSYS2-UCRT64：\texttt{make} 构建全部可执行文件，\texttt{make test} 跑测试，\texttt{make check} 串起构建、测试、随机矩阵冒烟与结果校验，\texttt{make figures} 重绘图表）与 MIT \texttt{LICENSE}；下载矩阵后可用 \texttt{scripts/verify\_data.ps1} 对照 \texttt{data/checksums.sha256} 校验 6 个归档与解压后 \texttt{.mtx} 的 SHA256；PowerShell 脚本按 \texttt{CXX} 环境变量 → 本机 MSYS2 UCRT64 → \texttt{PATH} 中 \texttt{g++} 顺序探测编译器（避免命中 \texttt{PATH} 中旧 MinGW），\texttt{build.ps1} 使用相对输出路径 \texttt{build/spmv\_bench.exe}。其中单元测试、带宽、调度与精度分析程序各自含 \texttt{main}，不被 \texttt{build.ps1}（仅编译 \texttt{src/*.cpp} 到同一 exe）纳入，由对应脚本在 ASCII 临时目录单独编译，以兼容非 ASCII 仓库路径下 MinGW \texttt{ld} 的输出路径编码问题。
 
 \subsection{优化思路}
 
@@ -122,7 +122,7 @@ $\downarrow$ SpMV 内核（serial / omp / serial\_unroll / omp\_static / omp\_gu
 输出 \texttt{y}=A·x；warmup+repeat 计时、GFLOPS/带宽/误差统计\\
 $\downarrow$ 追加写入 \texttt{results/bench\_*.csv} $\xrightarrow{\text{make\_figures.py}}$ \texttt{summary.csv}、\texttt{p2\_summary.csv} 与 7 张图\\
 \rule{0pt}{1.2em}
-独立工具：\texttt{tests/test\_csr.cpp}（36 项断言）· \texttt{tools/bandwidth\_bench.cpp}（STREAM 带宽）· \texttt{tools/schedule\_bench.cpp}（调度对比）· \texttt{tools/f32\_accuracy.cpp}（float32 精度）\\
+独立工具：\texttt{tests/test\_csr.cpp}（77 项断言）· \texttt{tools/bandwidth\_bench.cpp}（STREAM 带宽）· \texttt{tools/schedule\_bench.cpp}（调度对比）· \texttt{tools/f32\_accuracy.cpp}（float32 精度）\\
 \vspace{4pt}}}
 \end{tabular}
 \caption{SpMV/CSR 项目数据流与模块结构}
@@ -169,13 +169,13 @@ af\_shell1 & Schenk\_AFE & 504{,}855 & 17{,}588{,}875 & 钣金成形有限元壳
   \item \textbf{主基准指标定义}：单次 SpMV 耗时取稳态重复测量的\textbf{均值}（另记录 min/max/std）；浮点吞吐 $\mathrm{GFLOPS}=2\cdot\mathrm{nnz}/t$（每次非零元计 1 次乘 + 1 次加）；带宽按\textbf{理论最小流量口径}估算：$\mathrm{BW}=(\mathrm{nnz}\cdot12+(\mathrm{rows}+1)\cdot4+\mathrm{rows}\cdot8)/t$（\texttt{values} 8B + \texttt{col\_idx} 4B 每非零元，\texttt{row\_ptr} 4B/行，输出 \texttt{y} 8B/行），该值为最小必需字节流量除以时间，\textbf{不含}随机访存缓存未命中带来的额外 DRAM 流量，故为保守估计。
   \item \textbf{主基准次数与预热}：每个配置 warmup=10 次、repeat=30 次，计时仅包裹正式 repeat 调用，不含矩阵读取与校验；报告表格使用 30 次均值。
   \item \textbf{正确性（正式基准）}：每个非串行实现均与朴素串行参考结果逐元素比较，报告最大相对误差 $\max_i|y_i-y_i^{ref}|/\max(1,|y_i^{ref}|)$；所有正式结果误差 $\le 7.2\times10^{-7}$（浮点累加顺序不同导致的舍入差异，远低于 $10^{-6}$ 阈值）。
-  \item \textbf{自动化单元测试}：\texttt{tests/test\_csr.cpp} 不依赖第三方框架，共 36 项断言，覆盖 Matrix Market 解析（general、symmetric 展开、重复列合并、pattern 默认值）、手算小矩阵 SpMV、serial/omp/omp\_static/serial\_unroll/omp\_guided 与串行参考的一致性、\texttt{max\_rel\_diff} 语义、float32 内核相对 double 参考误差（$<10^{-4}$）以及 \texttt{make\_random} 在 \texttt{nnz\_per\_row > cols} 时的截断边界；由 \texttt{scripts/run\_tests.ps1}（或 \texttt{make test}）一键编译运行，输出存档 \texttt{results/test\_output.txt}（本机 36 checks / 0 failures）。
+  \item \textbf{自动化单元测试}：\texttt{tests/test\_csr.cpp} 不依赖第三方框架，共 77 项断言，覆盖 Matrix Market 解析（general、symmetric 展开、重复列合并、pattern 默认值）、手算小矩阵 SpMV、serial/omp/omp\_static/serial\_unroll/omp\_guided 与串行参考的一致性、\texttt{max\_rel\_diff} 语义、float32 内核相对 double 参考误差（$<10^{-4}$）、MTX 错误路径（缺文件/缺头/非法维度/坏条目/越界/坏值/截断输入）、空矩阵与对称 pattern、矩形矩阵/空行/乱序重复项与线程数大于行数等边界，以及 \texttt{make\_random} 在 \texttt{nnz\_per\_row > cols} 时的截断与非法参数边界；由 \texttt{scripts/run\_tests.ps1}（或 \texttt{make test}）一键编译运行，输出存档 \texttt{results/test\_output.txt}（本机 77 checks / 0 failures）。
   \item \textbf{STREAM 风格带宽微基准}：\texttt{tools/bandwidth\_bench.cpp} 采用 $n=2^{25}$ 元素/数组（256\,MB/数组，3 个数组约 768\,MB，远超末级缓存），实现 copy/scale/add/triad 四内核\cite{mccalpin1995}；按 STREAM 惯例计流量（copy/scale 每元素 16\,B，add/triad 每元素 24\,B），warmup=5、repeat=20，报告 mean 与 min 时间对应的 mean/peak GB/s，并输出校验和防止死代码消除；线程扫描 1/2/4/8/16。
   \item \textbf{调度策略对比}：\texttt{tools/schedule\_bench.cpp} 用同一朴素行并行内核仅切换 \texttt{schedule(static/dynamic,1/guided)}，warmup=10、repeat=30，6 矩阵 × 1/2/4/8/16 线程；该实验隔离调度变量，其绝对耗时不与含 4 路累加器的正式 \texttt{omp\_static} 直接比较。
   \item \textbf{P2 同会话 A/B/C 对比}：\texttt{scripts/run\_p2\_bench.ps1} 对 6 矩阵 × 1/2/4/8/16 线程 ×（serial、omp\_static、omp\_guided、omp\_static\_f32）统一测量，warmup=10、repeat=30；共采集两轮 \texttt{results/bench\_p2\_*.csv}，\texttt{make\_figures.py} 合并后同矩阵×实现×线程取 \texttt{mean\_ms} 最小的一次。本机混合 P/E 核与瞬时负载使亚毫秒计时有会话间波动，故 P2 仅作同会话相对比较，绝对耗时与表~\ref{tab:main} 不可跨会话直接比较。float32 最小流量带宽口径为 $\mathrm{BW}_{f32}=(\mathrm{nnz}\cdot8+(\mathrm{rows}+1)\cdot4+\mathrm{rows}\cdot4)/t$。
   \item \textbf{float32 精度分析}：\texttt{tools/f32\_accuracy.cpp} 在“全 1 右端向量”（与主基准一致，对刚度矩阵相当于近似刚体模态）与“固定种子 12345、uniform$[-1,1]$ 随机右端向量”（\texttt{x} 也先转 float，端到端量化）下比较 \texttt{spmv\_omp\_static\_f32} 与 double 串行参考，报告最大绝对误差、最大逐元素相对误差（与主基准同口径）、相对 $L_2$ 误差 $\|y-y^{ref}\|_2/\|y^{ref}\|_2$ 与平均绝对误差，结果存 \texttt{results/f32\_accuracy.csv}。
   \item \textbf{线程扫描}：OpenMP 线程数取 1/2/4/8/16；串行实现固定单线程。
-  \item \textbf{复现}：所有原始计时（\allowbreak\texttt{bench\_all\_*.csv}、\texttt{bench\_opt\_*.csv}、\texttt{bench\_schedule\_*.csv}、\texttt{bench\_p2\_*.csv}、\texttt{bandwidth\_*.csv}、\texttt{f32\_accuracy.csv}）与 \texttt{test\_output.txt} 均存于 \texttt{results/} 并提交 Git；\texttt{make\_figures.py} 合并去重（同矩阵×实现×线程取最快一次）生成 \texttt{summary.csv}、\texttt{p2\_summary.csv} 与 7 张图。
+  \item \textbf{复现}：所有原始计时（\allowbreak\texttt{bench\_all\_*.csv}、\texttt{bench\_opt\_*.csv}、\texttt{bench\_schedule\_*.csv}、\texttt{bench\_p2\_*.csv}、\texttt{bandwidth\_*.csv}、\texttt{f32\_accuracy.csv}）与 \texttt{test\_output.txt} 均存于 \texttt{results/} 并提交 Git；\texttt{make\_figures.py} 合并去重（同矩阵×实现×线程取最快一次）生成 \texttt{summary.csv}、\texttt{p2\_summary.csv} 与 7 张图；\texttt{scripts/validate\_results.py} 校验汇总 CSV 字段、数值公式与图表完整性，\texttt{scripts/verify\_data.ps1} 按 \texttt{data/checksums.sha256} 校验矩阵 SHA256 后再运行基准。
 \end{enumerate}
 
 \section{结果与分析}
@@ -267,7 +267,7 @@ af\_shell1& OMP静态 t=16 & 5.2025 & 6.76 & 41.73 & \textbf{3.53$\times$} \\ \h
 
 \subsection{OpenMP 调度策略对比}
 
-表~\ref{tab:sched} 给出 t=16 时三种调度在同一朴素内核下的平均耗时（ms，warmup10/repeat30）；图~\ref{fig:sched} 展示 6 个矩阵在 1–16 线程下的完整曲线（log 纵轴）。
+表~\ref{tab:sched} 给出 t=16 时三种调度在同一朴素内核下的平均耗时（ms，warmup=10、repeat=30）；图~\ref{fig:sched} 展示 6 个矩阵在 1–16 线程下的完整曲线（log 纵轴）。
 
 \begin{table}[H]
 \centering
@@ -301,18 +301,19 @@ af\_shell1& 4.9269 & 23.0948& 4.6236 & 1.07$\times$ \\ \hline
 
 \begin{table}[H]
 \centering
-\caption{P2 同会话各实现最佳配置平均耗时（ms，括号内为最佳线程数）与 float32 相对 static 的加速比}
+\caption{P2 同会话各实现最佳配置平均耗时（ms，括号内为最佳线程数）；最后两列为 float32 相对 static 的加速比、以及 P2 最佳耗时相对表~\ref{tab:main} 正式基线串行的跨会话参考总加速比}
 \label{tab:p2}
 \small
-\begin{tabular}{|l|c|c|c|r|}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|l|c|c|c|r|r|}
 \hline
-\textbf{矩阵} & \textbf{static+4路} & \textbf{guided+4路} & \textbf{float32+static} & \textbf{f32 / static} \\ \hline
-bcsstk18  & 0.0800 (t=4)  & 0.0928 (t=2)  & 0.0743 (t=8)  & 1.08$\times$ \\ \hline
-bcsstk30  & 0.6383 (t=16) & 0.6857 (t=16) & 0.4285 (t=16) & 1.49$\times$ \\ \hline
-bcsstk31  & 0.3052 (t=16) & 0.3269 (t=16) & 0.2088 (t=8)  & 1.46$\times$ \\ \hline
-bcsstk32  & 0.7471 (t=4)  & 0.6450 (t=8)  & 0.4345 (t=8)  & 1.72$\times$ \\ \hline
-cfd1      & 0.6067 (t=16) & 0.6099 (t=4)  & 0.4007 (t=16) & 1.51$\times$ \\ \hline
-af\_shell1& 5.1916 (t=8)  & 4.8228 (t=16) & 3.6701 (t=16) & 1.42$\times$ \\ \hline
+\textbf{矩阵} & \textbf{static+4路} & \textbf{guided+4路} & \textbf{float32+static} & \textbf{f32 / static} & \textbf{f32 / 基线串行} \\ \hline
+bcsstk18  & 0.0800 (t=4)  & 0.0928 (t=2)  & 0.0743 (t=8)  & 1.08$\times$ & 3.17$\times$ \\ \hline
+bcsstk30  & 0.6383 (t=16) & 0.6857 (t=16) & 0.4285 (t=16) & 1.49$\times$ & 5.04$\times$ \\ \hline
+bcsstk31  & 0.3052 (t=16) & 0.3269 (t=16) & 0.2088 (t=8)  & 1.46$\times$ & 5.43$\times$ \\ \hline
+bcsstk32  & 0.7471 (t=4)  & 0.6450 (t=8)  & 0.4345 (t=8)  & 1.72$\times$ & 4.62$\times$ \\ \hline
+cfd1      & 0.6067 (t=16) & 0.6099 (t=4)  & 0.4007 (t=16) & 1.51$\times$ & 5.38$\times$ \\ \hline
+af\_shell1& 5.1916 (t=8)  & 4.8228 (t=16) & 3.6701 (t=16) & 1.42$\times$ & 5.00$\times$ \\ \hline
 \end{tabular}
 \end{table}
 
@@ -340,11 +341,11 @@ af\_shell1& 1.64$\times$10$^{-1}$ & 1.43$\times$10$^{-4}$ & 2.31$\times$10$^{-3}
 \label{fig:p2}
 \end{figure}
 
-结果表明：（1）\textbf{guided 并非在正式内核上普遍更优}。在含 4 路累加的内核上，guided 仅在 bcsstk32（0.6450 vs 0.7471\,ms，1.16$\times$）与 af\_shell1（4.8228 vs 5.1916\,ms，1.08$\times$）取得最佳；其余 4 个矩阵 static 更快或基本持平（bcsstk18 guided 慢 16\%，bcsstk30/31 慢约 7\%）。这与 4.3 节朴素内核下 guided 在大矩阵高线程普遍占优不同：行内 4 路累加缩短单行执行时间并提高每线程内存级并行后，静态均分已足够均衡，guided 的分块领取与负载不均波动反而抵消收益。因此主方案仍以 static + 4 路累加为默认，guided 作为特定大行数矩阵的可选策略。（2）\textbf{float32 量化带来额外 1.08–1.72$\times$ 加速}（多数矩阵 1.42–1.51$\times$），与“每非零元最小流量由 12\,B 降至 8\,B（$-33\%$）”的带宽模型方向一致；t=16 时 f32 最小流量估算带宽为 37.1–39.4\,GB/s（bcsstk31 最佳线程下达 46.6\,GB/s），仍低于 STREAM 连续流式峰值 49.9\,GB/s，未出现估算值超屋顶的矛盾。（3）\textbf{float32 的精度边界}：全 1 右端向量下，bcsstk30/31/32 为 pattern 矩阵（元素恒 1）误差为 0，cfd1 误差 3.7$\times$10$^{-7}$；但 bcsstk18 与 af\_shell1 为刚度/不定矩阵，行和接近零（全 1 向量近似零空间方向）导致严重相消，逐元素最大相对误差被放大至 256 与 0.164（但相对 $L_2$ 误差仅 5.7$\times$10$^{-8}$ 与 1.4$\times$10$^{-4}$）。改用固定种子随机右端向量后，6 矩阵相对 $L_2$ 误差均为 $7.7\times10^{-8}$–$1.0\times10^{-7}$（单精度机器精度量级），逐元素最大相对误差 $3.3\times10^{-7}$–$2.3\times10^{-3}$（由个别输出近零行主导）。这说明误差来自量化与病态相消而非内核错误；float32 适合作为带宽受限场景的量化实验，但对高精度迭代求解需采用 double 累加/迭代精化等混精度方案。
+结果表明：（1）\textbf{guided 并非在正式内核上普遍更优}。在含 4 路累加的内核上，guided 仅在 bcsstk32（0.6450 vs 0.7471\,ms，1.16$\times$）与 af\_shell1（4.8228 vs 5.1916\,ms，1.08$\times$）取得最佳；其余 4 个矩阵 static 更快或基本持平（bcsstk18 guided 慢 16\%，bcsstk30/31 慢约 7\%）。这与 4.3 节朴素内核下 guided 在大矩阵高线程普遍占优不同：行内 4 路累加缩短单行执行时间并提高每线程内存级并行后，静态均分已足够均衡，guided 的分块领取与负载不均波动反而抵消收益。因此主方案仍以 static + 4 路累加为默认，guided 作为特定大行数矩阵的可选策略。（2）\textbf{float32 量化带来额外 1.08–1.72$\times$ 加速}（多数矩阵 1.42–1.51$\times$），与“每非零元最小流量由 12\,B 降至 8\,B（$-33\%$）”的带宽模型方向一致；t=16 时 f32 最小流量估算带宽为 37.1–39.4\,GB/s（bcsstk31 最佳线程下达 46.6\,GB/s），仍低于 STREAM 连续流式峰值 49.9\,GB/s，未出现估算值超屋顶的矛盾。若将 P2 中 float32 最佳耗时与表~\ref{tab:main} 正式基线朴素串行耗时相比（跨会话参考口径），6 矩阵端到端总加速比达 \textbf{3.17–5.43$\times$}（均值约 4.77$\times$），明显高于双精度主结果的 2.20–3.98$\times$；该口径仅用于展示“量化换带宽”的收益上界，主结果仍以双精度为准，且须受下述精度边界约束。（3）\textbf{float32 的精度边界}：全 1 右端向量下，bcsstk30/31/32 为 pattern 矩阵（元素恒 1）误差为 0，cfd1 误差 3.7$\times$10$^{-7}$；但 bcsstk18 与 af\_shell1 为刚度/不定矩阵，行和接近零（全 1 向量近似零空间方向）导致严重相消，逐元素最大相对误差被放大至 256 与 0.164（但相对 $L_2$ 误差仅 5.7$\times$10$^{-8}$ 与 1.4$\times$10$^{-4}$）。改用固定种子随机右端向量后，6 矩阵相对 $L_2$ 误差均为 $7.7\times10^{-8}$–$1.0\times10^{-7}$（单精度机器精度量级），逐元素最大相对误差 $3.3\times10^{-7}$–$2.3\times10^{-3}$（由个别输出近零行主导）。这说明误差来自量化与病态相消而非内核错误；float32 适合作为带宽受限场景的量化实验，但对高精度迭代求解需采用 double 累加/迭代精化等混精度方案。
 
 \subsection{正确性自动化测试}
 
-除正式基准中“非串行实现 vs 串行参考”的最大相对误差（$\le7.2\times10^{-7}$）外，\texttt{tests/test\_csr.cpp} 提供不依赖外部矩阵的自动化单元测试：手写小矩阵验证 MTX 解析与 symmetric 展开/重复合并/pattern 默认值，手算 3×3 SpMV 结果（$y=[5,6,8]$），在 600×600 随机矩阵上校验 serial、omp（t=4 与 t=1）、omp\_static、serial\_unroll 与串行参考一致，并在 P2 扩展后新增 guided 与 float32 内核一致性及 \texttt{make\_random} 边界（\texttt{nnz\_per\_row > cols} 截断）断言。本机运行 \texttt{run\_tests.ps1} 结果为 \textbf{36 checks / 0 failures}，输出存档于 \texttt{results/test\_output.txt}，保证干净 clone 后可一键回归。
+除正式基准中“非串行实现 vs 串行参考”的最大相对误差（$\le7.2\times10^{-7}$）外，\texttt{tests/test\_csr.cpp} 提供不依赖外部矩阵的自动化单元测试：手写小矩阵验证 MTX 解析与 symmetric 展开/重复合并/pattern 默认值，手算 3×3 SpMV 结果（$y=[5,6,8]$），在 600×600 随机矩阵上校验 serial、omp（t=4 与 t=1）、omp\_static、serial\_unroll 与串行参考一致，在 P2 扩展后新增 guided 与 float32 内核一致性、MTX 错误路径（缺文件/缺头/非法维度/坏条目/越界/坏值/截断输入）、空矩阵/对称 pattern/矩形矩阵/空行/乱序重复项/线程数大于行数边界以及 \texttt{make\_random} 边界（\texttt{nnz\_per\_row > cols} 截断与非法参数）断言；测试还暴露并修复了复用一个 \texttt{CSRMatrix} 对象成功读取时 \texttt{col\_idx/values} 未清空的缺陷。本机运行 \texttt{run\_tests.ps1} 结果为 \textbf{77 checks / 0 failures}，输出存档于 \texttt{results/test\_output.txt}，保证干净 clone 后可一键回归。
 
 \subsection{结果分析}
 
@@ -365,17 +366,17 @@ af\_shell1& 1.64$\times$10$^{-1}$ & 1.43$\times$10$^{-4}$ & 2.31$\times$10$^{-3}
 
 \textbf{（5）与 CPI/缓存模型对照。} 串行版本每行内对 \texttt{col\_idx} 顺序读取、对 \texttt{x} 随机 gather，\texttt{x} 的访问局部性取决于矩阵非零模式（FEM 矩阵带宽较窄，局部性较好）；当矩阵工作集超过末级缓存时，随机访存延迟主导 CPI，单纯增加指令级并行难以掩盖。OpenMP 多线程通过并发内存请求提高内存级并行（MLP）、隐藏访存延迟，这是大矩阵并行加速的主要来源；而小矩阵工作集可驻留缓存，并行收益被线程开销抵消。
 
-\textbf{（6）P2 扩展对照。} 在正式 4 路累加内核上，guided 仅在 bcsstk32/af\_shell1 略优（1.08–1.16$\times$），多数矩阵仍以 static 更稳，说明调度最优性依赖内核展开与矩阵规模，不能把朴素内核上的结论直接外推到优化内核；float32 量化以 8\,B/nnz 的最小流量换来相对 static 额外 1.08–1.72$\times$ 加速，验证了 SpMV 的带宽受限本质，但全 1 右端向量在病态矩阵上的相消会放大逐元素误差（相对 $L_2$ 仍为 $10^{-8}$–$10^{-4}$，随机右端向量下稳定在 $10^{-7}$ 量级），故量化收益需与数值稳定性一并评估。
+\textbf{（6）P2 扩展对照。} 在正式 4 路累加内核上，guided 仅在 bcsstk32/af\_shell1 略优（1.08–1.16$\times$），多数矩阵仍以 static 更稳，说明调度最优性依赖内核展开与矩阵规模，不能把朴素内核上的结论直接外推到优化内核；float32 量化以 8\,B/nnz 的最小流量换来相对 static 额外 1.08–1.72$\times$ 加速，验证了 SpMV 的带宽受限本质；按跨会话参考口径，P2 float32 最佳耗时相对表~\ref{tab:main} 正式基线串行的总加速比达 3.17–5.43$\times$（均值约 4.77$\times$），但全 1 右端向量在病态矩阵上的相消会放大逐元素误差（相对 $L_2$ 仍为 $10^{-8}$–$10^{-4}$，随机右端向量下稳定在 $10^{-7}$ 量级），故量化收益需与数值稳定性一并评估。
 
 \section{结论}
 
-\textbf{结论}：本项目在普通笔记本 CPU（i5-1240P，无 GPU）上完整实现了 SpMV/CSR 的读取、串行基线、OpenMP 基线与四个优化内核（串行 4 路累加、OpenMP 静态行块调度 + 行内累加、guided 调度 + 4 路累加、float32 量化静态调度），在 6 个 SuiteSparse 真实矩阵上验证了正确性（双精度正式基准最大相对误差 $\le7.2\times10^{-7}$，单元测试 36 项断言全部通过），最佳双精度配置相对朴素串行取得 \textbf{2.20–3.98$\times$} 加速，大矩阵优化后吞吐达 6.1–7.2\,GFLOPS、最小流量估算带宽 37.7–44.4\,GB/s（估算口径，非硬件峰值）；STREAM 风格微基准独立测得连续流式带宽峰值约 49.9\,GB/s。实验清晰展示了 SpMV 作为带宽受限内核的特征：串行 ILP 收益有限，静态调度与多线程并发访存是主要加速来源，而线程数并非越多越好，需结合矩阵规模与带宽饱和点选择；调度策略隔离对比表明朴素内核下 \texttt{guided} 在大矩阵高线程常优于 \texttt{static}、\texttt{dynamic,1} 因逐行调度开销全面最慢，但在 4 路累加优化内核上 guided 优势基本消失（仅 2 个矩阵略优 1.08–1.16$\times$）。P2 扩展进一步表明：float32 量化在最小流量由 12\,B/nnz 降至 8\,B/nnz 后相对 double static 再获 1.08–1.72$\times$ 加速，验证了带宽瓶颈判断；但单精度在刚度/不定矩阵近零空间方向上的相消会使逐元素误差显著放大（相对 $L_2$ 误差随机右端向量下约 $10^{-7}$），实际使用需配合混精度与迭代精化。
+\textbf{结论}：本项目在普通笔记本 CPU（i5-1240P，无 GPU）上完整实现了 SpMV/CSR 的读取、串行基线、OpenMP 基线与四个优化内核（串行 4 路累加、OpenMP 静态行块调度 + 行内累加、guided 调度 + 4 路累加、float32 量化静态调度），在 6 个 SuiteSparse 真实矩阵上验证了正确性（双精度正式基准最大相对误差 $\le7.2\times10^{-7}$，单元测试 77 项断言全部通过），最佳双精度配置相对朴素串行取得 \textbf{2.20–3.98$\times$} 加速，大矩阵优化后吞吐达 6.1–7.2\,GFLOPS、最小流量估算带宽 37.7–44.4\,GB/s（估算口径，非硬件峰值）；若允许 float32 量化，P2 最佳配置相对正式基线串行耗时的总加速比可达 \textbf{3.17–5.43$\times$}（跨会话参考口径，均值约 4.77$\times$），但受精度边界约束，仅作为带宽受限场景的可选量化模式；STREAM 风格微基准独立测得连续流式带宽峰值约 49.9\,GB/s。实验清晰展示了 SpMV 作为带宽受限内核的特征：串行 ILP 收益有限，静态调度与多线程并发访存是主要加速来源，而线程数并非越多越好，需结合矩阵规模与带宽饱和点选择；调度策略隔离对比表明朴素内核下 \texttt{guided} 在大矩阵高线程常优于 \texttt{static}、\texttt{dynamic,1} 因逐行调度开销全面最慢，但在 4 路累加优化内核上 guided 优势基本消失（仅 2 个矩阵略优 1.08–1.16$\times$）。P2 扩展进一步表明：float32 量化在最小流量由 12\,B/nnz 降至 8\,B/nnz 后相对 double static 再获 1.08–1.72$\times$ 加速，验证了带宽瓶颈判断；但单精度在刚度/不定矩阵近零空间方向上的相消会使逐元素误差显著放大（相对 $L_2$ 误差随机右端向量下约 $10^{-7}$），实际使用需配合混精度与迭代精化。
 
 \textbf{不足}：（1）尚未使用硬件性能计数器（perf/PCM/VTune）测量 SpMV 真实 DRAM 流量、缓存命中率与 CPI（STREAM 仅测连续流式带宽，不等同 SpMV 随机访存流量）；（2）未实现 SIMD gather 内联向量化与矩阵重排序（如 Cuthill–McKee / 按列重排）来改善 \texttt{x} 访问局部性；（3）OpenMP 线程绑定（\texttt{OMP\_PROC\_BIND}/\texttt{OMP\_PLACES}）未在程序内固化，混合 P/E 核下线程放置仍有波动（部分矩阵 std 偏大，P2 会话间亦有 ±10–20\% 波动）；（4）仅覆盖对称 FEM/结构矩阵，缺少非对称、行宽高度不均的图矩阵（如 cage12）来检验负载均衡；（5）float32 仅实现并评估了纯单精度版本，尚未实现 float 存储 + double 累加的混精度内核与迭代精化，病态矩阵上的数值稳定性仍不足。
 
 \textbf{下一步}：引入 perf/PCM 或 Intel VTune 测量 SpMV 缓存未命中与真实带宽；实现 AVX2 gather 与行重排序；在已完成 static/dynamic/guided 对比的基础上，结合线程亲和绑定应对非对称矩阵；补充非对称图矩阵；在 float 量化基础上实现混精度（float 存储 + double 累加）与迭代精化，并评估其在大规模迭代求解中的端到端收益；在更大规模矩阵（千万级 nnz）与多核服务器上复测扩展性。
 
-\textbf{进阶版完成情况}：已完成并行（OpenMP 静态/guided 调度 + 线程扫描）、串行循环展开与指令级并行（4 路累加器）、按行静态数据划分、float32 量化、Roofline/带宽估算分析、可复现脚本/跨平台 Makefile/原始数据入库，并额外完成自动化单元测试（36 断言）、STREAM 实测带宽、调度策略隔离对比与 float32 精度分析；未完成显式 SIMD 向量化（gather 内联）、GPU 与矩阵重排序，原因是单人工作量与本机无独立 GPU，优先保证 CPU 方案的正确性、可复现性与报告完整性。
+\textbf{进阶版完成情况}：已完成并行（OpenMP 静态/guided 调度 + 线程扫描）、串行循环展开与指令级并行（4 路累加器）、按行静态数据划分、float32 量化、Roofline/带宽估算分析、可复现脚本/跨平台 Makefile（含 \texttt{make check} 与结果自动校验 \texttt{validate\_results.py}）/数据 SHA256 校验/原始数据入库，并额外完成自动化单元测试（77 断言）、STREAM 实测带宽、调度策略隔离对比与 float32 精度分析；未完成显式 SIMD 向量化（gather 内联）、GPU 与矩阵重排序，原因是单人工作量与本机无独立 GPU，优先保证 CPU 方案的正确性、可复现性与报告完整性。
 
 \section{AI 使用说明}
 
@@ -385,7 +386,7 @@ af\_shell1& 1.64$\times$10$^{-1}$ & 1.43$\times$10$^{-4}$ & 2.31$\times$10$^{-3}
   \item \textbf{代码}：AI 辅助生成与重构了 CSR 数据结构、Matrix Market 读取器、串行/OpenMP/优化版 SpMV 内核（含 \texttt{omp\_guided} 与 float32 内核）、基准计时程序、单元测试（\texttt{tests/test\_csr.cpp}）、STREAM 带宽/调度对比/float32 精度微基准（\texttt{tools/}）以及 PowerShell/Python 脚本与跨平台 \texttt{Makefile}、\texttt{LICENSE} 的初稿；本人逐行审阅、修正了参数名、中文路径编码（MinGW \texttt{std::filesystem} 与 \texttt{ld} 对中文绝对路径报错，改为项目内相对路径与 ASCII 临时构建目录）、\texttt{PATH} 中旧 MinGW 误命中（改为优先 \texttt{CXX} 与 MSYS2 UCRT64）、调度策略与 CSV 口径，并实际编译运行通过。
   \item \textbf{调试}：AI 协助定位 OpenMP \texttt{dynamic,1} 调度开销、混合架构线程倒退、中文路径与 venv 安装、float32 在全 1 右端向量下病态矩阵误差放大（定位为近零空间相消，并以随机右端向量与相对 $L_2$ 误差交叉验证）等问题；修复方案（静态调度、相对路径、ASCII 临时构建、项目内虚拟环境、双口径精度评估）均经复跑验证。
   \item \textbf{开源贡献（PR）}：在完成本项目主线后，本人在 AI 辅助下对同主题活跃开源稀疏求解库 \texttt{ddemidov/amgcl}（C++/OpenMP，MIT）做了一次低风险构建改进：针对其 issue \#235“OpenMP 被找到即无条件启用、无法关闭”，在顶层 \texttt{CMakeLists.txt} 增加 \texttt{AMGCL\_USE\_OPENMP} 选项（默认 ON 保持兼容），仅在启用时 \texttt{find\_package(OpenMP)} 并传递编译/链接标志。改动仅 1 个文件（+14/−8 行），未改 C++ 源码；本机用 UCRT64 GCC 15.2.0 + CMake 4.2.3 + Ninja 做了 ON/OFF 双配置验证（ON 时编译规则含 \texttt{-fopenmp}，OFF 时为 0 处且消费者程序仍编译链接成功），随后提交 PR \#327（\url{https://github.com/ddemidov/amgcl/pull/327}），该 PR 已于 2026-12-17（UTC）被维护者 ddemidov 合并（merge commit \texttt{f741c2c}，1 个文件 +14/−8 行），维护者评论“Thanks, that makes sense”。该 PR 面向与本项目同域的第三方开源项目，\textbf{并非}本项目核心仓库的 fork 来源（CSR5）；是否计入课程“PR 被上游合并”加分以教师评阅口径为准，本报告如实说明其合并事实与归属。
-  \item \textbf{验证方式}：（1）每个非串行实现与串行参考结果比对最大相对误差（双精度 $\le7.2\times10^{-7}$；float32 另以全 1/随机右端向量双口径评估逐元素与相对 $L_2$ 误差，见表~\ref{tab:f32acc}），另有 36 项单元测试断言全部通过；（2）所有基准在统一 warmup/repeat 口径下重复运行，原始 CSV 与测试输出提交 Git 可复现；（3）图表由 \texttt{make\_figures.py} 从 CSV 自动生成，报告表格数值与 \texttt{summary.csv}、\texttt{p2\_summary.csv}、\texttt{f32\_accuracy.csv} 一致；（4）代码与 commit 历史保留在核心仓库，便于教师复核；（5）外部 PR 的改动、验证命令与链接均保留在资料仓库实验日志中。
+  \item \textbf{验证方式}：（1）每个非串行实现与串行参考结果比对最大相对误差（双精度 $\le7.2\times10^{-7}$；float32 另以全 1/随机右端向量双口径评估逐元素与相对 $L_2$ 误差，见表~\ref{tab:f32acc}），另有 77 项单元测试断言全部通过（\texttt{make check} 可一键复核构建、测试、随机冒烟与结果校验）；（2）所有基准在统一 warmup/repeat 口径下重复运行，原始 CSV 与测试输出提交 Git 可复现；（3）图表由 \texttt{make\_figures.py} 从 CSV 自动生成，报告表格数值与 \texttt{summary.csv}、\texttt{p2\_summary.csv}、\texttt{f32\_accuracy.csv} 一致；（4）代码与 commit 历史保留在核心仓库，便于教师复核；（5）外部 PR 的改动、验证命令与链接均保留在资料仓库实验日志中。
 \end{enumerate}
 
 \begin{thebibliography}{99}

@@ -41,7 +41,7 @@ spmv-csr-docs/
 
 在主线（串行/OpenMP 优化、6 矩阵基准、4 图、报告）之外，额外完成四项可复现加固，代码与原始数据均在核心仓库：
 
-1. **自动化单元测试**：`tests/test_csr.cpp`（P1 阶段 30 项断言，P2 后增至 36 项；`scripts/run_tests.ps1`），P1 时 30 checks / 0 failures，输出 `results/test_output.txt`。
+1. **自动化单元测试**：`tests/test_csr.cpp`（P1 阶段 30 项断言，P2 后增至 36 项，2026-12-31 复现加固后增至 77 项；`scripts/run_tests.ps1`），当前 77 checks / 0 failures，输出 `results/test_output.txt`。
 2. **STREAM 风格实测带宽**：`tools/bandwidth_bench.cpp`（copy/scale/add/triad，n=2^25，`scripts/run_bandwidth.ps1`）；t=16 triad peak 约 49.9 GB/s，单线程约 22.2 GB/s，数据 `results/bandwidth_*.csv`。
 3. **OpenMP 调度策略对比**：`tools/schedule_bench.cpp`（同一朴素内核仅切换 static/dynamic,1/guided，`scripts/run_schedule_bench.ps1`）；dynamic,1 全面最慢，guided 在大矩阵高线程常最快，static 在小矩阵/中线程仍优，数据 `results/bench_schedule_*.csv`。
 4. **图表与报告同步**：`scripts/make_figures.py` 生成 6 张图（新增带宽图、调度图，Roofline 参考线改用 STREAM 实测峰值）；报告 tex/md 双轨增补测试、带宽、调度、参考文献并重新编译 PDF。
@@ -56,8 +56,15 @@ spmv-csr-docs/
 1. **跨平台构建与许可**：新增 `Makefile`（Linux / macOS / MSYS2-UCRT64 一键构建 `spmv_bench`、`test_csr`、`bandwidth_bench`、`schedule_bench`、`f32_accuracy`，`make test`/`make figures` 目标）与 MIT `LICENSE`；补 `requirements.txt` 固定绘图依赖、`results/README.md` 数据/图表清单与 `.github/workflows/ci.yml`（Ubuntu GCC+OpenMP 构建 + 单元测试）；PowerShell 脚本按 `CXX`→MSYS2 UCRT64→`PATH` 探测编译器（规避 `PATH` 中旧 MinGW），`build.ps1` 改相对输出路径；`make_random` 增加 `nnz_per_row > cols` 截断保护。
 2. **guided 调度正式对比**：新增 `omp_guided`（4 路累加 + `schedule(guided)`）；同会话 A/B 两轮 `bench_p2_*.csv` 合并（每配置取最快）显示 guided 仅在 bcsstk32（1.16×）/ af_shell1（1.08×）最佳，其余矩阵 static 更快或持平——朴素内核上的 guided 优势在 4 路累加内核上基本消失。
 3. **float32 量化**：新增 `omp_static_f32`（values/x/y 为 float，静态 + 4 路 float 累加，最小流量 12 B→8 B/nnz），相对同版本 static 额外 1.08–1.72× 加速（多数 1.42–1.51×）；新增 `tools/f32_accuracy.cpp` 双口径精度分析（全 1 / 固定种子随机右端向量，逐元素与相对 L2）：全 1 右端在刚度/不定矩阵 bcsstk18/af_shell1 上因近零空间相消放大至 256/0.164（相对 L2 仅 5.7e-8/1.4e-4），随机右端下 6 矩阵相对 L2 均约 1e-7。
-4. **图表与测试**：`make_figures.py` 新增 P2 图（`fig_p2.png`）与 `p2_summary.csv`，结果图由 6 张增至 7 张；缩短带宽图/调度图内标题；单元测试由 30 增至 36 项断言（guided/float32 一致性、`make_random` 边界），仍是 36 checks / 0 failures。
+4. **图表与测试**：`make_figures.py` 新增 P2 图（`fig_p2.png`）与 `p2_summary.csv`，结果图由 6 张增至 7 张；缩短带宽图/调度图内标题；单元测试由 30 增至 36 项断言（guided/float32 一致性、`make_random` 边界）；2026-12-31 进一步增至 77 项（MTX 错误路径与边界用例）。
 5. **报告双轨同步**：报告 tex/md 增补 P2 节（表 5 耗时对比、表 6 float32 精度、图 7 P2 图），更新方法、口径、结论、不足、下一步与 AI 使用说明，Tectonic 重编译 17 页并逐页核对。
+
+## 复现与结果校验加固（2026-12-31）
+
+1. **边界与错误路径测试**：`tests/test_csr.cpp` 新增 `test_read_errors`、`test_edge_cases`、`test_make_random_invalid`，覆盖缺文件/缺头/非法维度/坏条目/列号越界/坏值/截断输入、空矩阵、对称 pattern、矩形矩阵/空行/乱序重复项、线程数大于行数、`make_random` 非法参数；总断言 36→**77 checks / 0 failures**。测试同时暴露并修复 `read_mtx` 两处健壮性问题：截断输入静默成功、复用 `CSRMatrix` 时 `col_idx/values` 未清空。
+2. **结果自动校验**：新增纯标准库 `scripts/validate_results.py`，校验 `summary.csv`、`p2_summary.csv`、`f32_accuracy.csv` 字段/矩阵覆盖/数值公式一致性与 7 张图完整性，并支持 `--smoke` 校验冒烟 CSV；`Makefile` 新增 `smoke`、`validate`、`check` 目标，CI 改为运行 `make check`。
+3. **数据完整性校验**：新增 `data/checksums.sha256`（6 个 `.tar.gz` + 6 个解压 `.mtx` 共 12 个文件 SHA256）与 `scripts/verify_data.ps1`；`.gitignore` 白名单允许校验清单入库。
+4. **报告/文档同步**：报告表 5 增加“f32 / 基线串行”跨会话参考列（3.17–5.43×、均值约 4.77×）并在正文与结论补充精度边界说明；测试数、`make check`、结果校验与 SHA256 校验同步至报告 tex/md/pdf、核心与资料仓库 README/日志。
 
 ## 提交与规范
 
