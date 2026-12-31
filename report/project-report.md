@@ -217,11 +217,9 @@ float32 内核相对 double 串行参考的精度（`results/f32_accuracy.csv`�
 ## 六、AI 使用说明
 
 1. **代码**：AI 辅助生成/重构 CSR 结构、MTX 读取器、SpMV 内核（含 `omp_guided` 与 float32 内核）、基准程序、单元测试（`tests/test_csr.cpp`）、STREAM 带宽/调度对比/float32 精度微基准（`tools/`）及 PowerShell/Python 脚本、跨平台 `Makefile`、`LICENSE` 初稿；本人逐行审阅修正参数名、中文路径编码（MinGW filesystem 与 ld 对中文绝对路径报错，改相对路径与 ASCII 临时构建目录）、`PATH` 中旧 MinGW 误命中（改为优先 `CXX` 与 MSYS2 UCRT64）、调度策略与 CSV 口径，并编译运行通过。
-2. **资料**：AI 协助检索下载 URL、组名与许可；维度/nnz/类型/年份与 CC-BY 4.0 许可均以 sparse.tamu.edu 官网为准。
-3. **文档**：AI 辅助起草报告与资料仓库文档骨架；性能数字均来自 results/ 提交的原始 CSV 与测试输出，由脚本汇总。
-4. **调试**：AI 协助定位 dynamic,1 调度开销、混合架构线程倒退、中文路径与 venv 问题、float32 在全 1 右端向量下病态矩阵误差放大（定位为近零空间相消，并以随机右端向量与相对 L2 误差交叉验证）；修复均经复跑验证。
-5. **开源贡献（PR）**：主线完成后，在 AI 辅助下对同主题活跃开源稀疏求解库 `ddemidov/amgcl`（C++/OpenMP，MIT）做了低风险构建改进：针对 issue #235「OpenMP 被找到即无条件启用、无法关闭」，在顶层 `CMakeLists.txt` 增加 `AMGCL_USE_OPENMP` 选项（默认 ON 保持兼容），仅在启用时 `find_package(OpenMP)` 并传递标志。改动仅 1 个文件（+14/−8 行），未改 C++ 源码；本机用 UCRT64 GCC 15.2.0 + CMake 4.2.3 + Ninja 做 ON/OFF 双配置验证（ON 时编译规则含 `-fopenmp`，OFF 时为 0 处且消费者程序仍编译链接成功），随后提交 PR #327（https://github.com/ddemidov/amgcl/pull/327 ），该 PR 已于 2026-12-17（UTC）被维护者 ddemidov 合并（merge commit f741c2c，1 个文件 +14/−8 行），维护者评论“Thanks, that makes sense”。该 PR 面向与本项目同域的第三方开源项目，**并非**核心仓库 fork 来源（CSR5）；是否计入课程「PR 被上游合并」加分以教师评阅口径为准，本报告如实说明其合并事实与归属。
-6. **验证方式**：非串行实现与串行参考比对误差（双精度 ≤7.2e-7；float32 另以全 1/随机右端向量双口径评估逐元素与相对 L2 误差），另有 36 项单元测试断言全部通过；统一 warmup/repeat 重复测量、原始 CSV 与测试输出入库；图表由 make_figures.py 自动生成、与 summary.csv、p2_summary.csv、f32_accuracy.csv 一致；代码与 commit 历史保留在核心仓库供复核；外部 PR 的改动、验证命令与链接保留在资料仓库实验日志中。
+2. **调试**：AI 协助定位 dynamic,1 调度开销、混合架构线程倒退、中文路径与 venv 问题、float32 在全 1 右端向量下病态矩阵误差放大（定位为近零空间相消，并以随机右端向量与相对 L2 误差交叉验证）；修复均经复跑验证。
+3. **开源贡献（PR）**：主线完成后，在 AI 辅助下对同主题活跃开源稀疏求解库 `ddemidov/amgcl`（C++/OpenMP，MIT）做了低风险构建改进：针对 issue #235「OpenMP 被找到即无条件启用、无法关闭」，在顶层 `CMakeLists.txt` 增加 `AMGCL_USE_OPENMP` 选项（默认 ON 保持兼容），仅在启用时 `find_package(OpenMP)` 并传递标志。改动仅 1 个文件（+14/−8 行），未改 C++ 源码；本机用 UCRT64 GCC 15.2.0 + CMake 4.2.3 + Ninja 做 ON/OFF 双配置验证（ON 时编译规则含 `-fopenmp`，OFF 时为 0 处且消费者程序仍编译链接成功），随后提交 PR #327（https://github.com/ddemidov/amgcl/pull/327 ），该 PR 已于 2026-12-17（UTC）被维护者 ddemidov 合并（merge commit f741c2c，1 个文件 +14/−8 行），维护者评论“Thanks, that makes sense”。该 PR 面向与本项目同域的第三方开源项目，**并非**核心仓库 fork 来源（CSR5）；是否计入课程「PR 被上游合并」加分以教师评阅口径为准，本报告如实说明其合并事实与归属。
+4. **验证方式**：非串行实现与串行参考比对误差（双精度 ≤7.2e-7；float32 另以全 1/随机右端向量双口径评估逐元素与相对 L2 误差），另有 36 项单元测试断言全部通过；统一 warmup/repeat 重复测量、原始 CSV 与测试输出入库；图表由 make_figures.py 自动生成、与 summary.csv、p2_summary.csv、f32_accuracy.csv 一致；代码与 commit 历史保留在核心仓库供复核；外部 PR 的改动、验证命令与链接保留在资料仓库实验日志中。
 
 ## 参考文献
 
