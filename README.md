@@ -12,7 +12,7 @@
 | 核心仓库（代码 + commit 历史，**即上游 fork**） | `https://github.com/SHItx1717/spmv-csr` | public，GitHub 上 fork=True、parent 为上述上游；含串行/OpenMP/优化实现、单元测试、带宽/调度微基准、基准脚本、原始 CSV，完整历史在 `master`；`origin` 指向本仓库，`upstream` 指向原始上游 |
 | 资料仓库（文档/资料/日志） | `https://github.com/SHItx1717/spmv-csr-docs` | public，本仓库 |
 | 改造前独立备份（非核心） | `https://github.com/SHItx1717/spmv-csr-self` | 原独立核心仓库改名保留的备份，评分以 `spmv-csr` 为准 |
-| 向上游 PR（fork 来源 CSR5） | 无 | 核心仓库 fork 来源为 CSR5；该上游外部 PR 长期未合并、维护不活跃，未向其提 PR |
+| 向上游 PR（fork 来源 CSR5） | [weifengliu-ssslab/Benchmark_SpMV_using_CSR5#14](https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5/pull/14) | 2026-12-31 提交（目前 open，待维护者审核）：从 `upstream/master` 切出 `add-example-matrix`，新增根目录 `example.mtx`、更新各版本 README 运行路径为 `../example.mtx` 并修正 “Knights Landing” 拼写，回应上游 issue #2；本机 CMake + UCRT64 GCC 15.2.0 + OpenMP 编译运行输出 `Check... PASS!` |
 | 同域第三方 PR（**非** fork 来源） | [ddemidov/amgcl#327](https://github.com/ddemidov/amgcl/pull/327) | 修复其 OpenMP 构建开关 issue #235；2026-12-17 提交，同日（UTC 18:34）被维护者 ddemidov 合并（merge commit `f741c2c`，1 file +14/−8）。是否计入课程“PR 被上游合并”加分以教师评阅口径为准 |
 
 > 说明：核心仓库 `spmv-csr` 已在 GitHub 上直接 fork 自上游（fork 关系为仓库级元数据，与分支内容无关），
@@ -29,11 +29,13 @@ spmv-csr-docs/
 │   ├── 数据来源与许可.md       # SuiteSparse 矩阵清单、出处、版本、许可（CC-BY 4.0）
 │   ├── 项目设计与复现方案.md    # 架构、优化点、口径、commit 阶段与评分对应
 │   ├── 实验日志.md            # 按时间记录实验过程、关键数据、踩坑与决策
+│   ├── 讨论记录.md            # 选题、设计、调度/量化、SIMD 取舍、PR 策略与验收记录
 │   └── course-task-brief.jpg  # 课程任务说明原件（学习通长图归档）
 ├── report/
 │   ├── project-report.tex     # LaTeX 版（ctexart，Tectonic/xelatex 编译）
 │   ├── project-report.md      # Markdown 版（与 tex 双轨同步）
-│   └── project-report.pdf     # 编译产物（17 页，8 张图：结构图 + 7 张结果图）
+│   ├── project-report.pdf     # 编译产物（17 页，8 张图：结构图 + 7 张结果图）
+│   └── 项目汇报_SpMV_CSR.pptx # 8 页项目汇报 PPT（在线 Slides 导出）
 └── logs/                      # 运行日志与原始输出备份
 ```
 
@@ -63,8 +65,15 @@ spmv-csr-docs/
 
 1. **边界与错误路径测试**：`tests/test_csr.cpp` 新增 `test_read_errors`、`test_edge_cases`、`test_make_random_invalid`，覆盖缺文件/缺头/非法维度/坏条目/列号越界/坏值/截断输入、空矩阵、对称 pattern、矩形矩阵/空行/乱序重复项、线程数大于行数、`make_random` 非法参数；总断言 36→**77 checks / 0 failures**。测试同时暴露并修复 `read_mtx` 两处健壮性问题：截断输入静默成功、复用 `CSRMatrix` 时 `col_idx/values` 未清空。
 2. **结果自动校验**：新增纯标准库 `scripts/validate_results.py`，校验 `summary.csv`、`p2_summary.csv`、`f32_accuracy.csv` 字段/矩阵覆盖/数值公式一致性与 7 张图完整性，并支持 `--smoke` 校验冒烟 CSV；`Makefile` 新增 `smoke`、`validate`、`check` 目标，CI 改为运行 `make check`。
-3. **数据完整性校验**：新增 `data/checksums.sha256`（6 个 `.tar.gz` + 6 个解压 `.mtx` 共 12 个文件 SHA256）与 `scripts/verify_data.ps1`；`.gitignore` 白名单允许校验清单入库。
+3. **数据完整性校验**：新增 `data/checksums.sha256`（6 个 `.tar.gz` + 6 个解压 `.mtx` 共 12 个文件 SHA256）与 `scripts/verify_data.ps1`；`.gitignore` 白名单允许校验清单入库；本机 12/12 通过。
 4. **报告/文档同步**：报告表 5 增加“f32 / 基线串行”跨会话参考列（3.17–5.43×、均值约 4.77×）并在正文与结论补充精度边界说明；测试数、`make check`、结果校验与 SHA256 校验同步至报告 tex/md/pdf、核心与资料仓库 README/日志。
+
+## 课程总览要求补齐（2026-12-31）
+
+1. **fork 上游 PR**：向核心仓库 fork 来源 `weifengliu-ssslab/Benchmark_SpMV_using_CSR5` 提交 [PR #14](https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5/pull/14)（open 待审核），改动为新增根目录 `example.mtx`、更新各版本 README 运行路径并修正 “Knights Landing” 拼写，回应上游 issue #2；本机用 CMake + UCRT64 GCC 15.2.0 + OpenMP 验证 `./spmv ../example.mtx` 输出 `Check... PASS!`。同域第三方 `amgcl#327` 已于 2026-12-17 合并，但非 fork 上游，文档始终分别标注。
+2. **讨论记录**：新增 `docs/讨论记录.md`，记录选题边界、输入口径、串行 ILP 与调度、guided/float32 取舍、显式 AVX2 gather 未入库原因、PR 策略与复现验收结论。
+3. **项目汇报 PPT**：新增 `report/项目汇报_SpMV_CSR.pptx`（8 页：封面、背景、方法与系统结构、实验设置、主结果、Roofline 与 float32、可复现与 PR、结论）；文字与图表口径均取自报告与核心仓库 `results/`，未使用未核实的数字。
+4. **报告与答题框同步**：报告封面仓库表与 AI 使用说明第 3 条、`答题框提交内容.txt`、核心仓库 README 同步 PR #14 状态；PR #14 为 open，不写成已合并。
 
 ## 提交与规范
 
