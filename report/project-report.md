@@ -7,19 +7,18 @@
 | 角色 | 姓名 | 学号 |
 |---|---|---|
 | 组长 | 石婷萱 | 2024141530095 |
-| 组员 1 | 无 | — |
-| 组员 2 | 无 | — |
+| 组员 1 | 无（单人组队） | — |
+| 组员 2 | 无（单人组队） | — |
 
 ## 仓库信息
 
-| 项目 | 地址 |
+| 仓库 | URL |
 |---|---|
 | 上游原始仓库（fork 来源） | https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5 |
 | 核心仓库（代码 + commit 历史） | https://github.com/SHItx1717/spmv-csr （GitHub 上 fork 自上述上游，完整历史见 `master` 分支） |
 | 资料仓库（文档 / 资料 / 日志） | https://github.com/SHItx1717/spmv-csr-docs |
-| 向上游 PR | **无**（核心仓库 fork 来源 CSR5 未提 PR；说明见第六节） |
+| 向上游 PR | https://github.com/ddemidov/amgcl/pull/327（已于 2026-12-17 合并；amgcl 非 fork 上游，详见第六节） |
 
-补充：另向第三方开源项目 `ddemidov/amgcl` 提交的 PR #327 已被维护者合并，但该项目并非本项目核心仓库的 fork 上游，是否计入“PR 被上游合并”加分以教师口径为准，详见第六节。
 
 > 说明：三个仓库均已在 GitHub 创建并推送（public）；核心仓库 `spmv-csr` 已直接 fork 自上游（fork 关系为仓库级元数据，与分支内容无关），本地另以 `upstream` remote 关联原始上游；原个人 fork 地址 `SHItx1717/Benchmark_SpMV_using_CSR5` 已重命名为 `spmv-csr`（旧 URL 自动重定向）。
 

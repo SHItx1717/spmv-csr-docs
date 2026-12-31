@@ -6,11 +6,12 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \usepackage{array}
+\usepackage{tabularx}
 \usepackage{xcolor}
 \usepackage{float}
 \usepackage{amsmath}
 \usepackage{enumitem}
-\usepackage{xurl}
+\newcommand{\weblink}[2]{\href{#1}{\textcolor{blue}{\ttfamily #2}}}
 \usepackage{hyperref}
 \hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue}
 \graphicspath{{../../spmv-csr/results/figures/}}
@@ -29,6 +30,7 @@
 }
 
 \begin{document}
+\pagestyle{plain}
 
 \begin{center}
   {\heiti\bfseries\fontsize{20pt}{30pt}\selectfont 《计算机组成与体系结构》课程项目报告}\\[10pt]
@@ -38,30 +40,30 @@
 
 \noindent{\heiti\bfseries 队员信息（贡献份额无需填写，将由教师侧 AI 分析三仓库 commit / PR 历史核定）}
 \begin{center}
-\begin{tabular}{|l|l|l|}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
 \hline
 \textbf{角色} & \textbf{姓名} & \textbf{学号} \\ \hline
 组长 & 石婷萱 & 2024141530095 \\ \hline
-组员 1 & 无 & — \\ \hline
-组员 2 & 无 & — \\ \hline
-\end{tabular}
+组员 1 & 无（单人组队） & — \\ \hline
+组员 2 & 无（单人组队） & — \\ \hline
+\end{tabularx}
 \end{center}
 \vspace{6pt}
 
 \noindent{\heiti\bfseries 仓库信息（三仓库一律 public，评分结束后方可转私有）}
 \begin{center}
-\small
-\begin{tabular}{|p{3.8cm}|p{5.8cm}|}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
 \hline
-\textbf{上游原始仓库（fork 来源）} & \url{https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5} \\ \hline
-\textbf{核心仓库（代码 + commit 历史）} & \url{https://github.com/SHItx1717/spmv-csr}（GitHub 上 fork 自上述上游，完整历史见 \texttt{master} 分支） \\ \hline
-\textbf{资料仓库（文档 / 资料 / 日志）} & \url{https://github.com/SHItx1717/spmv-csr-docs} \\ \hline
-\textbf{向上游 PR} & \textbf{无}（核心仓库 fork 来源 CSR5 未提 PR；说明见第六节） \\ \hline
-\end{tabular}
+\textbf{仓库} & \textbf{URL} \\ \hline
+上游原始仓库（fork 来源） & \weblink{https://github.com/weifengliu-ssslab/Benchmark_SpMV_using_CSR5}{https://github.com/\allowbreak weifengliu-ssslab/\allowbreak Benchmark\_SpMV\_using\_CSR5} \\ \hline
+核心仓库（代码 + commit 历史） & \weblink{https://github.com/SHItx1717/spmv-csr}{https://github.com/\allowbreak SHItx1717/\allowbreak spmv-csr}（GitHub 上 fork 自上述上游，完整历史见 \texttt{master} 分支） \\ \hline
+资料仓库（文档 / 资料 / 日志） & \weblink{https://github.com/SHItx1717/spmv-csr-docs}{https://github.com/\allowbreak SHItx1717/\allowbreak spmv-csr-docs} \\ \hline
+向上游 PR & \weblink{https://github.com/ddemidov/amgcl/pull/327}{https://github.com/\allowbreak ddemidov/amgcl/\allowbreak pull/327}（已于 2026-12-17 合并；amgcl 非 fork 上游，详见第六节） \\ \hline
+\end{tabularx}
 \end{center}
-\vspace{4pt}
-
-\noindent 补充：另向第三方开源项目 \texttt{ddemidov/amgcl} 提交的 PR \#327 已被维护者合并，但该项目并非本项目核心仓库的 fork 上游，是否计入“PR 被上游合并”加分以教师口径为准，详见第六节。
+\vspace{6pt}
 
 \section{背景与选题}
 
